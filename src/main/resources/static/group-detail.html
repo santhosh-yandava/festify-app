@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Festify — Group Details</title>
+  <link rel="stylesheet" href="group-detail.css" />
+</head>
+<body data-role="member" data-active-tab="chat" data-festify-mode="off">
+  <div class="group-shell">
+    <header class="group-banner">
+      <div class="banner-top">
+        <a href="dashboard.html" class="back-btn" id="bannerBackLink" title="Back to Groups">&#8592;</a>
+        <details class="dots-menu">
+          <summary class="dots-btn" title="Group Options">&#8942;</summary>
+          <div class="menu-dropdown">
+            <a href="members.html" id="membersLink">Members</a>
+            <a href="#" id="downloadPdfLink">Download PDF Report</a>
+            <a href="dashboard.html">All Groups</a>
+          </div>
+        </details>
+      </div>
+      <h1 class="group-title" id="groupTitle">Loading Group...</h1>
+    </header>
+
+    <div class="tabs-wrapper">
+      <nav class="action-card hidden" aria-label="Group Sections">
+        <button type="button" class="action-item" data-tab="funds" id="nav-funds">
+          <span class="action-circle">&#8377;</span>
+          <span class="action-label">FUNDS</span>
+        </button>
+        <button type="button" class="action-item" data-tab="expense" id="nav-expense">
+          <span class="action-circle">&#8377;</span>
+          <span class="action-label">EXPENSE</span>
+        </button>
+        <button type="button" class="action-item active" data-tab="chat" id="nav-chat">
+          <span class="action-circle">&#9993;</span>
+          <span class="action-label">CHAT</span>
+        </button>
+        <button type="button" class="action-item" data-tab="pay" id="nav-pay">
+          <span class="action-circle">&#8644;</span>
+          <span class="action-label">PAY</span>
+        </button>
+      </nav>
+
+      <!-- Single Shared Search Bar (Visible on FUNDS & EXPENSE) -->
+      <div class="search-wrap hidden" id="sharedSearchWrap">
+        <input
+          type="search"
+          class="search-input"
+          id="sharedSearchInput"
+          placeholder="Search contributor name or expense..."
+          autocomplete="off"
+        />
+      </div>
+
+      <!-- FUNDS -->
+      <section class="page-section hidden" id="section-funds">
+        <div id="fundActionBar" class="row-action-bar hidden">
+          <span id="fundActionLabel" class="row-action-label"></span>
+          <div class="row-action-btns">
+            <button type="button" id="fundUpdateBtn" class="btn-update">Update</button>
+            <button type="button" id="fundDeleteBtn" class="btn-delete">Delete</button>
+            <button type="button" id="fundCloseBtn" class="btn-close">&#10005;</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>NAME</th>
+                <th>CASH</th>
+                <th>ITEM</th>
+                <th class="admin-only">FROM</th>
+                <th>DATE</th>
+              </tr>
+            </thead>
+            <tbody id="fundsBody"></tbody>
+          </table>
+        </div>
+        <div class="bottom-bar">
+          <a href="add-fund.html" id="addFundFab" class="fab-btn admin-only" title="Add Fund">+</a>
+          <div class="total-card">
+            <div class="total-label">TOTAL FUNDS</div>
+            <div class="total-amount" id="totalFunds">&#8377;0.00</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- EXPENSE -->
+      <section class="page-section hidden" id="section-expense">
+        <div id="expenseActionBar" class="row-action-bar hidden">
+          <span id="expenseActionLabel" class="row-action-label"></span>
+          <div class="row-action-btns">
+            <button type="button" id="expenseUpdateBtn" class="btn-update">Update</button>
+            <button type="button" id="expenseDeleteBtn" class="btn-delete">Delete</button>
+            <button type="button" id="expenseCloseBtn" class="btn-close">&#10005;</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ITEM</th>
+                <th>AMOUNT</th>
+                <th class="admin-only">FROM</th>
+                <th>DATE</th>
+              </tr>
+            </thead>
+            <tbody id="expensesBody"></tbody>
+          </table>
+        </div>
+        <div class="bottom-bar">
+          <a href="add-expense.html" id="addExpenseFab" class="fab-btn admin-only" title="Add Expense">+</a>
+          <div class="total-card">
+            <div class="total-label">TOTAL SPENT</div>
+            <div class="total-amount" id="totalExpenses">&#8377;0.00</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHAT -->
+      <section class="page-section" id="section-chat">
+        <div id="chatActionBar" class="row-action-bar hidden">
+          <span id="chatActionLabel" class="row-action-label">Message selected</span>
+          <div class="row-action-btns">
+            <button type="button" id="chatEditBtn" class="btn-update">Edit</button>
+            <button type="button" id="chatDeleteBtn" class="btn-delete">Delete</button>
+            <button type="button" id="chatCloseBtn" class="btn-close">&#10005;</button>
+          </div>
+        </div>
+
+        <div class="workspace chat-workspace" id="chatMessagesBox">
+          <p class="loading-state">Group chat ready for discussions.</p>
+        </div>
+
+        <form class="composer-bar" id="chatForm">
+          <button
+            type="button"
+            class="attach-btn"
+            id="chatAttachBtn"
+            title="Festify mode toggle"
+            aria-label="Open Festify attachment menu"
+          >
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21.44 11.05l-8.49 8.49a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+            </svg>
+          </button>
+          <input
+            type="text"
+            class="composer-input"
+            id="chatInput"
+            placeholder="Type a message..."
+            autocomplete="off"
+            required
+          />
+          <button type="submit" class="send-btn" id="chatSendBtn" title="Send">&#10148;</button>
+        </form>
+      </section>
+
+      <!-- PAY -->
+      <section class="page-section hidden" id="section-pay">
+        <div class="balance-card">
+          <div class="balance-label">AVAILABLE BALANCE</div>
+          <div class="balance-amount" id="payBalance">&#8377; 0.00</div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-box spent-box">
+            <div class="stat-title spent-title">&#9660; Spent</div>
+            <div class="stat-amount" id="paySpent">&#8377; 0.00</div>
+          </div>
+
+          <div class="stat-box fund-box">
+            <div class="stat-title fund-title">&#9650; Group Fund</div>
+            <div class="stat-amount" id="payFunds">&#8377; 0.00</div>
+          </div>
+        </div>
+
+        <div class="analytics-wrap">
+          <a href="admin-tracking.html" id="payTrackingLink" class="analytics-link admin-only">
+            <span class="analytics-icon">&#128202;</span>
+            <span>Admin Tracking</span>
+          </a>
+          <button type="button" id="payPdfBtn" class="analytics-link primary">
+            <span>Download PDF</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="group-detail.js"></script>
+</body>
+</html>

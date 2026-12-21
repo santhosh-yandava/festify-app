@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Festify — Admin Tracking</title>
+  <link rel="stylesheet" href="admin-tracking.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- View 1: Admin Tracking Table -->
+    <div id="trackingListView">
+      <div class="page-head">
+        <div class="head-left">
+          <a href="group-detail.html" class="back-link" id="backToGroupBtn" title="Back">&#8592;</a>
+          <h1 class="page-title">Admin Tracking Center</h1>
+        </div>
+        <span class="hint-pill">Tap row for details</span>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>NAME</th>
+                <th>COLLECT</th>
+                <th>EXPENSE</th>
+                <th>REMAIN</th>
+              </tr>
+            </thead>
+            <tbody id="adminTrackingBody">
+              <tr>
+                <td colspan="4" class="empty-cell">Loading admins...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- View 2: Selected Admin Breakdown (Paina Contributions, Kindha Expenses) -->
+    <div id="adminBreakdownView" class="hidden">
+      <div class="breakdown-bar">
+        <button type="button" class="back-btn" id="backToTrackingBtn">&#8592; Back</button>
+        <span class="admin-badge" id="selectedAdminBadge">Admin</span>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Contributions Collected</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>NAME</th>
+                <th>CASH</th>
+                <th>ITEM</th>
+                <th>FROM</th>
+                <th>DATE</th>
+              </tr>
+            </thead>
+            <tbody id="contributionsBody">
+              <tr>
+                <td colspan="5" class="empty-cell">No contributions.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Personal Expenses Added</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ITEM</th>
+                <th>AMOUNT</th>
+                <th>FROM</th>
+                <th>DATE</th>
+              </tr>
+            </thead>
+            <tbody id="expensesBody">
+              <tr>
+                <td colspan="4" class="empty-cell">No expenses.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Action -->
+    <div class="bottom-bar" id="settleFooter">
+      <button type="button" class="settle-btn" id="settleReportBtn">
+        SETTLE &amp; DOWNLOAD PDF
+      </button>
+    </div>
+  </div>
+
+  <script src="admin-tracking.js"></script>
+</body>
+</html>

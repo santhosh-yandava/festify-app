@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Festify — New Expense</title>
+  <link rel="stylesheet" href="add-expense.css" />
+</head>
+<body>
+  <div class="add-expense-shell">
+    <header class="hero-banner">
+      <div class="banner-top">
+        <a href="group-detail.html" class="back-btn" title="Back to Group">&#8592;</a>
+        <span class="group-badge" id="groupNameBadge">Group Expense</span>
+      </div>
+
+      <div class="hero-text">
+        <h1>New Expense</h1>
+        <p>Fill the details to update the expense table</p>
+      </div>
+    </header>
+
+    <main class="form-card">
+      <form id="addExpenseForm" novalidate>
+        <div class="field-group">
+          <label for="itemName">Expense Item</label>
+          <input
+            type="text"
+            id="itemName"
+            name="itemName"
+            placeholder="e.g. Decoration, Sound System, Prasad"
+            required
+          />
+        </div>
+
+        <div class="field-group">
+          <label for="amount">Expense Amount</label>
+          <div class="amount-wrap">
+            <span class="currency-prefix">&#8377;</span>
+            <input
+              type="number"
+              id="amount"
+              name="amount"
+              placeholder="0.00"
+              step="0.01"
+              min="0.01"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="expenseDate">Expense Date</label>
+          <input
+            type="date"
+            id="expenseDate"
+            name="expenseDate"
+            required
+          />
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitExpenseBtn">
+          SUBMIT EXPENSE
+        </button>
+      </form>
+    </main>
+  </div>
+
+  <script src="add-expense.js"></script>
+</body>
+</html>

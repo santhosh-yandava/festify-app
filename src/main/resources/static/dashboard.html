@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Festify — Groups</title>
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body>
+
+    <div class="app-shell">
+
+        <!-- Top Bar -->
+        <header class="topbar">
+
+            <h1 class="brand-title">Festify</h1>
+
+            <div class="top-actions">
+
+                <span class="guest-badge" id="userStatus">Guest Mode</span>
+
+                <details class="dots-menu">
+
+                    <summary class="dots-btn" title="More options">&#8942;</summary>
+
+                    <div class="menu-dropdown">
+
+                        <a href="create-group.html">New Group</a>
+                        <a href="login.html" id="authLink">Sign In / Sync</a>
+
+                    </div>
+
+                </details>
+
+            </div>
+
+        </header>
+
+        <br />
+
+        <!-- Search Input -->
+        <div class="search-wrap">
+
+            <input
+                type="search"
+                id="searchInput"
+                class="search-input"
+                placeholder="Search groups..."
+            />
+
+        </div>
+
+        <br />
+
+        <!-- Group List -->
+        <main class="group-list" id="groupList">
+
+            <div class="empty-card">
+
+                <div class="empty-title">No groups yet</div>
+
+                <br />
+
+                <p class="empty-sub">
+                    Tap + to create your first event group and track contributions.
+                </p>
+
+            </div>
+
+        </main>
+
+        <!-- Floating + Button -->
+        <a href="create-group.html" class="fab-btn" title="Create Group">+</a>
+
+    </div>
+
+    <script src="dashboard.js"></script>
+
+</body>
+</html>

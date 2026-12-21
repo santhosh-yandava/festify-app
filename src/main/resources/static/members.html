@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Festify — Group Info</title>
+  <link rel="stylesheet" href="members.css" />
+</head>
+<body data-role="member">
+  <div class="info-shell">
+    <!-- Top Banner & Group Header -->
+    <header class="info-header">
+      <div class="header-bar">
+        <a href="group-detail.html" class="icon-btn" id="backBtn" title="Back">&#8592;</a>
+        <span class="header-title">Group Info</span>
+        <span class="header-spacer"></span>
+      </div>
+
+      <div class="group-profile">
+        <div class="group-avatar" id="groupAvatar">F</div>
+
+        <div class="group-name-row" id="groupNameDisplayRow">
+          <h1 class="group-title" id="groupTitle">Loading Group...</h1>
+          <button type="button" class="edit-name-btn admin-only" id="editNameBtn" title="Edit group name">&#9998;</button>
+        </div>
+
+        <div class="edit-name-box hidden" id="editNameBox">
+          <input type="text" id="groupNameInput" class="name-input" maxlength="50" placeholder="Enter group name" />
+          <button type="button" class="small-btn primary" id="saveNameBtn">Save</button>
+          <button type="button" class="small-btn ghost" id="cancelNameBtn">Cancel</button>
+        </div>
+
+        <p class="group-subtitle" id="groupSubtitle">Group · 0 participants</p>
+      </div>
+    </header>
+
+    <!-- Admin-Only Add Members Section -->
+    <section class="card-section admin-only" id="addMembersCard">
+      <div class="section-head">
+        <h2>Add Members</h2>
+        <button type="button" class="toggle-add-btn" id="toggleAddBtn">+ Add</button>
+      </div>
+
+      <div class="add-drawer hidden" id="addMembersDrawer">
+        <div class="search-row">
+          <input type="text" id="memberSearchInput" class="search-input" placeholder="Search by username, mobile, email or ID..." />
+          <button type="button" class="small-btn primary" id="confirmAddMembersBtn">Add Selected (0)</button>
+        </div>
+        <div class="search-results" id="memberSearchResults"></div>
+      </div>
+    </section>
+
+    <!-- Participants List -->
+    <section class="card-section">
+      <div class="section-head">
+        <h2>Participants</h2>
+        <span class="count-pill" id="participantsCount">0</span>
+      </div>
+      <p class="hint-text admin-only">Long-press (or right-click) a member to change role or remove.</p>
+
+      <ul class="members-list" id="membersList">
+        <li class="member-row">
+          <div class="member-meta">
+            <span class="member-name">Loading participants...</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Admin-Only Tracking Center -->
+    <section class="card-section admin-only" id="adminTrackingCard">
+      <div class="section-head">
+        <h2>Admin Tracking</h2>
+        <a href="admin-tracking.html" class="action-link-btn" id="adminTrackingLink">Open Center</a>
+      </div>
+      <p class="hint-text">Track admin contributions, expenses, and settle monthly PDF.</p>
+    </section>
+
+    <!-- Exit Group Action -->
+    <section class="card-section danger-section">
+      <button type="button" class="exit-group-btn" id="exitGroupBtn">
+        <span class="exit-icon">&#10162;</span>
+        <span>Exit group</span>
+      </button>
+    </section>
+  </div>
+
+  <!-- Long-Press Action Sheet -->
+  <div class="sheet-backdrop hidden" id="actionSheetBackdrop">
+    <div class="action-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetMemberName">
+      <div class="sheet-header">
+        <div class="sheet-title" id="sheetMemberName">Member</div>
+        <div class="sheet-sub" id="sheetMemberRole">MEMBER</div>
+      </div>
+      <div class="sheet-options" id="sheetOptions"></div>
+      <button type="button" class="sheet-close-btn" id="closeSheetBtn">Cancel</button>
+    </div>
+  </div>
+
+  <script src="members.js"></script>
+</body>
+</html>

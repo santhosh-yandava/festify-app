@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Festify — New Contribution</title>
+  <link rel="stylesheet" href="add-fund.css" />
+</head>
+<body>
+  <div class="add-fund-shell">
+    <header class="hero-banner">
+      <div class="banner-top">
+        <a href="group-detail.html" class="back-btn" title="Back to Group">&#8592;</a>
+        <span class="group-badge" id="groupNameBadge">Group Fund</span>
+      </div>
+
+      <div class="hero-text">
+        <h1>New Contribution</h1>
+        <p>Fill the details to update the fund table</p>
+      </div>
+    </header>
+
+    <main class="form-card">
+      <form id="addFundForm" novalidate>
+        <div class="field-group">
+          <label for="contributorName">Full Name</label>
+          <input
+            type="text"
+            id="contributorName"
+            name="contributorName"
+            placeholder="Who is donating?"
+            required
+          />
+        </div>
+
+        <div class="field-group">
+          <label for="cashAmount">Cash Amount</label>
+          <div class="amount-wrap">
+            <span class="currency-prefix">&#8377;</span>
+            <input
+              type="number"
+              id="cashAmount"
+              name="cashAmount"
+              placeholder="0.00"
+              step="0.01"
+              min="0"
+            />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="itemDescription">Item or Goods</label>
+          <input
+            type="text"
+            id="itemDescription"
+            name="itemDescription"
+            placeholder="e.g. Rice, Oil, Sweets"
+          />
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitFundBtn">
+          SUBMIT RECORD
+        </button>
+      </form>
+    </main>
+  </div>
+
+  <script src="add-fund.js"></script>
+</body>
+</html>

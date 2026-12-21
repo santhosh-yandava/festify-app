@@ -1,0 +1,247 @@
+:root {
+  --primary: #3B286D;
+  --primary-dark: #2C1D54;
+  --soft: #F3F0FF;
+  --bg: #F6F7FB;
+  --card: #FFFFFF;
+  --text: #322659;
+  --muted: #8A94A6;
+  --border: #E2E8F0;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 680px;
+  min-height: 100vh;
+  background: var(--bg);
+  padding: 18px 16px 90px;
+  position: relative;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--card);
+  padding: 14px 18px;
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(59, 40, 109, 0.06);
+}
+
+.brand-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.guest-badge {
+  background: var(--soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(59, 40, 109, 0.2);
+}
+
+/* 3 Dots Menu (Pure CSS) */
+.dots-menu {
+  position: relative;
+}
+
+.dots-btn {
+  list-style: none;
+  cursor: pointer;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  user-select: none;
+}
+
+.dots-btn::-webkit-details-marker {
+  display: none;
+}
+
+.dots-btn:hover {
+  background: var(--soft);
+  color: var(--primary);
+}
+
+.menu-dropdown {
+  position: absolute;
+  right: 0;
+  top: 40px;
+  min-width: 150px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(59, 40, 109, 0.12);
+  overflow: hidden;
+  z-index: 20;
+}
+
+.menu-dropdown a {
+  display: block;
+  padding: 11px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.menu-dropdown a:hover {
+  background: var(--soft);
+  color: var(--primary);
+}
+
+.search-wrap {
+  width: 100%;
+}
+
+.search-input {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.empty-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 36px 20px;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(59, 40, 109, 0.05);
+}
+
+.empty-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.empty-sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.group-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--card);
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--text);
+  box-shadow: 0 6px 18px rgba(59, 40, 109, 0.05);
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.group-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary);
+}
+
+.group-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--primary);
+  font-size: 18px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(59, 40, 109, 0.2);
+}
+
+.group-info {
+  flex: 1;
+}
+
+.group-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.group-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.group-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--soft);
+  padding: 5px 10px;
+  border-radius: 10px;
+}
+
+.fab-btn {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-size: 28px;
+  line-height: 56px;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+  box-shadow: 0 10px 24px rgba(59, 40, 109, 0.28);
+}
+
+.fab-btn:hover {
+  background: var(--primary-dark);
+}

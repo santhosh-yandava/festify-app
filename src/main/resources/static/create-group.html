@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Group - Festify</title>
+    <link rel="stylesheet" href="create-group.css">
+</head>
+<body>
+
+    <div class="create-group-container">
+
+        <!-- Header -->
+        <header class="page-header">
+            <a href="dashboard.html" class="back-btn">&#8592;</a>
+            <h2>Create New Group</h2>
+        </header>
+
+        <!-- Group Name Form -->
+        <section class="group-form">
+
+            <h3>Group Details</h3>
+
+            <label for="groupName">Group Name</label>
+            <input
+                type="text"
+                id="groupName"
+                placeholder="Enter group name"
+                maxlength="50"
+                required
+            >
+
+        </section>
+
+        <!-- Contact Selection -->
+        <section class="contact-section">
+
+            <div class="contact-heading">
+                <h3>Add Members</h3>
+                <span id="selectedCount">0 selected</span>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="search-box">
+                <span>&#128269;</span>
+                <input
+                    type="text"
+                    id="contactSearch"
+                    placeholder="Search contacts..."
+                >
+            </div>
+
+            <!-- Contacts List -->
+            <div class="contact-list" id="contactList">
+
+                <!-- Contacts will be displayed here using JavaScript -->
+
+            </div>
+
+        </section>
+
+        <!-- Bottom Create Button -->
+        <div class="bottom-section">
+
+            <button type="button" id="createGroupBtn">
+                Create Group
+            </button>
+
+        </div>
+
+    </div>
+
+    <script src="create-group.js"></script>
+
+</body>
+</html>
