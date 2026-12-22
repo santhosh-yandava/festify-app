@@ -31,8 +31,8 @@ body[data-role="member"] .admin-only {
   display: none !important;
 }
 
-/* Festify mode toggle: OFF = only chat, ON = 4 tabs visible */
-body[data-festify-mode="off"] .action-card {
+/* PaisaCircle mode toggle: OFF = only chat, ON = 4 tabs visible */
+body[data-PaisaCircle-mode="off"] .action-card {
   display: none !important;
 }
 
@@ -618,7 +618,7 @@ body.chat-selecting .chat-select-checkbox {
   transform: scale(0.94);
 }
 
-/* Attachment Sheet Grid (Festify ON/OFF tile) */
+/* Attachment Sheet Grid (PaisaCircle ON/OFF tile) */
 .attach-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -651,7 +651,7 @@ body.chat-selecting .chat-select-checkbox {
 }
 
 .attach-tile.is-on .attach-tile-icon {
-  background: var(--primary); /* ON: Festify theme */
+  background: var(--primary); /* ON: PaisaCircle theme */
 }
 
 .attach-tile:active .attach-tile-icon {

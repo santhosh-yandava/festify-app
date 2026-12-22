@@ -41,7 +41,7 @@ forgotForm.addEventListener("submit", async function(event) {
             throw new Error(data.message || "Failed to send OTP.");
         }
 
-        sessionStorage.setItem("festify_reset_email", email);
+        sessionStorage.setItem("PaisaCircle_reset_email", email);
 
         showAlert("success", data.message || "OTP sent successfully.");
 

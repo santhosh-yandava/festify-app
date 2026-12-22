@@ -1,5 +1,5 @@
 const API_BASE = "http://localhost:8080/api";
-const TOKEN_KEY = "festify_jwt_token";
+const TOKEN_KEY = "PaisaCircle_jwt_token";
 
 const params = new URLSearchParams(window.location.search);
 const groupId = params.get("groupId");
@@ -37,14 +37,14 @@ if (!groupId) {
   if (backBtn) backBtn.setAttribute("href", getGroupDetailUrl());
   if (groupBadge) {
     groupBadge.textContent =
-      sessionStorage.getItem("festify_group_name_" + groupId) || `Group #${groupId}`;
+      sessionStorage.getItem("PaisaCircle_group_name_" + groupId) || `Group #${groupId}`;
   }
 
   if (editId) {
     if (headingEl) headingEl.textContent = "Update Contribution";
     if (submitBtn) submitBtn.textContent = "UPDATE RECORD";
 
-    const cached = JSON.parse(sessionStorage.getItem("festify_edit_fund_" + groupId) || "null");
+    const cached = JSON.parse(sessionStorage.getItem("PaisaCircle_edit_fund_" + groupId) || "null");
     if (cached && String(cached.fundId) === String(editId)) {
       document.getElementById("contributorName").value = cached.contributorName || "";
       document.getElementById("cashAmount").value = cached.cashAmount ?? "";
@@ -94,7 +94,7 @@ form.addEventListener("submit", async (e) => {
       return;
     }
 
-    sessionStorage.removeItem("festify_edit_fund_" + groupId);
+    sessionStorage.removeItem("PaisaCircle_edit_fund_" + groupId);
     window.location.href = getGroupDetailUrl();
   } catch {
     alert("Network error while saving contribution.");

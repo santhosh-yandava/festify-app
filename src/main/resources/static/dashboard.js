@@ -3,8 +3,8 @@ const GROUPS_API_BASE = "/api/groups";
 const PROFILE_API_URL = "/api/auth/me";
 const USERNAME_API_URL = "/api/auth/me/username";
 
-const TOKEN_KEY = "festify_jwt_token";
-const USER_KEY = "festify_user_data";
+const TOKEN_KEY = "PaisaCircle_jwt_token";
+const USER_KEY = "PaisaCircle_user_data";
 
 const groupList = document.getElementById("groupList");
 const searchInput = document.getElementById("searchInput");
@@ -51,7 +51,7 @@ function showDashboardAlert(type, message) {
 function clearAuthAndRedirect() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
-    localStorage.removeItem("festify_guest_mode");
+    localStorage.removeItem("PaisaCircle_guest_mode");
     if (!window.location.pathname.endsWith("/login.html")) {
         window.location.replace("login.html");
     }
@@ -243,12 +243,12 @@ async function loadGroups() {
 }
 
 function clearGroupSessionCache(groupId) {
-    sessionStorage.removeItem("festify_group_role_" + groupId);
-    sessionStorage.removeItem("festify_group_name_" + groupId);
-    sessionStorage.removeItem("festify_funds_cache_" + groupId);
-    sessionStorage.removeItem("festify_expenses_cache_" + groupId);
-    sessionStorage.removeItem("festify_edit_fund_" + groupId);
-    sessionStorage.removeItem("festify_edit_expense_" + groupId);
+    sessionStorage.removeItem("PaisaCircle_group_role_" + groupId);
+    sessionStorage.removeItem("PaisaCircle_group_name_" + groupId);
+    sessionStorage.removeItem("PaisaCircle_funds_cache_" + groupId);
+    sessionStorage.removeItem("PaisaCircle_expenses_cache_" + groupId);
+    sessionStorage.removeItem("PaisaCircle_edit_fund_" + groupId);
+    sessionStorage.removeItem("PaisaCircle_edit_expense_" + groupId);
 }
 
 async function executeDashboardDelete(groupId, isLeft) {
@@ -308,7 +308,7 @@ function hasUnreadSms(group, id) {
     if (!Number.isNaN(rawCount) && rawCount > 0) return true;
 
     const lastMsgId = Number(group.lastMessageId ?? group.latestMessageId ?? 0);
-    const seenMsgId = Number(localStorage.getItem("festify_seen_msg_" + id) || 0);
+    const seenMsgId = Number(localStorage.getItem("PaisaCircle_seen_msg_" + id) || 0);
     return lastMsgId > 0 && lastMsgId > seenMsgId;
 }
 
@@ -370,10 +370,10 @@ function attachLongPress(cardEl, item) {
             triggered = false;
             return;
         }
-        sessionStorage.setItem("festify_group_role_" + item.id, item.role);
-        sessionStorage.setItem("festify_group_name_" + item.id, item.name);
+        sessionStorage.setItem("PaisaCircle_group_role_" + item.id, item.role);
+        sessionStorage.setItem("PaisaCircle_group_name_" + item.id, item.name);
         if (item.lastMessageId > 0) {
-            localStorage.setItem("festify_seen_msg_" + item.id, String(item.lastMessageId));
+            localStorage.setItem("PaisaCircle_seen_msg_" + item.id, String(item.lastMessageId));
         }
     });
 }

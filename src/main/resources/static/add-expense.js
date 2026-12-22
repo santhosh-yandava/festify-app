@@ -1,6 +1,6 @@
 const API_BASE = "/api";
-const TOKEN_KEY = "festify_jwt_token";
-const USER_KEY = "festify_user_data";
+const TOKEN_KEY = "PaisaCircle_jwt_token";
+const USER_KEY = "PaisaCircle_user_data";
 
 const params = new URLSearchParams(window.location.search);
 const groupId = params.get("groupId");
@@ -32,7 +32,7 @@ function clearAuthAndRedirect() {
   localStorage.removeItem(USER_KEY);
   localStorage.removeItem("token");
   localStorage.removeItem("jwtToken");
-  localStorage.removeItem("festify_guest_mode");
+  localStorage.removeItem("PaisaCircle_guest_mode");
   if (!window.location.pathname.endsWith("/login.html")) {
     window.location.replace("login.html");
   }
@@ -90,14 +90,14 @@ if (!groupId) {
   if (backBtn) backBtn.setAttribute("href", getGroupDetailUrl());
   if (groupBadge) {
     groupBadge.textContent =
-      sessionStorage.getItem("festify_group_name_" + groupId) || `Group #${groupId}`;
+      sessionStorage.getItem("PaisaCircle_group_name_" + groupId) || `Group #${groupId}`;
   }
 
   if (editId) {
     if (headingEl) headingEl.textContent = "Update Expense";
     if (submitBtn) submitBtn.textContent = "UPDATE EXPENSE";
 
-    const cached = JSON.parse(sessionStorage.getItem("festify_edit_expense_" + groupId) || "null");
+    const cached = JSON.parse(sessionStorage.getItem("PaisaCircle_edit_expense_" + groupId) || "null");
     if (cached && String(cached.expenseId) === String(editId)) {
       const itemEl = document.getElementById("itemName");
       const amountEl = document.getElementById("amount");
@@ -175,7 +175,7 @@ form?.addEventListener("submit", async (e) => {
       return;
     }
 
-    sessionStorage.removeItem("festify_edit_expense_" + groupId);
+    sessionStorage.removeItem("PaisaCircle_edit_expense_" + groupId);
     showAlert("success", editId ? "Expense updated! Redirecting..." : "Expense added! Redirecting...");
 
     setTimeout(() => {

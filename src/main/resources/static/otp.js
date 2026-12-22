@@ -9,7 +9,7 @@ const targetEmailNote = document.getElementById("targetEmailNote");
 const params = new URLSearchParams(window.location.search);
 
 const email = params.get("email") ||
-              sessionStorage.getItem("festify_reset_email");
+              sessionStorage.getItem("PaisaCircle_reset_email");
 
 if (email) {
     targetEmailNote.textContent = `Sent to: ${email}`;
@@ -69,7 +69,7 @@ otpResetForm.addEventListener("submit", async function(event) {
             throw new Error(data.message || "Invalid or expired OTP.");
         }
 
-        sessionStorage.removeItem("festify_reset_email");
+        sessionStorage.removeItem("PaisaCircle_reset_email");
 
         showAlert("success", data.message || "Password reset successful!");
 

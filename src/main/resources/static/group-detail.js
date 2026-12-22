@@ -1,6 +1,6 @@
 const API_BASE = "/api";
-const TOKEN_KEY = "festify_jwt_token";
-const USER_KEY = "festify_user_data";
+const TOKEN_KEY = "PaisaCircle_jwt_token";
+const USER_KEY = "PaisaCircle_user_data";
 
 const params = new URLSearchParams(window.location.search);
 const groupId = params.get("groupId");
@@ -25,7 +25,7 @@ const chatInput = document.getElementById("chatInput");
 const chatSendBtn = document.getElementById("chatSendBtn");
 
 let activeTab = "chat";
-let festifyModeEnabled = false;
+let PaisaCircleModeEnabled = false;
 let fundsCache = [];
 let expensesCache = [];
 let selectedFund = null;
@@ -57,11 +57,11 @@ function escapeHtml(text) {
     .replaceAll('"', "&quot;");
 }
 
-function getFestifyModeKey() {
-  return `festify_mode_${groupId}`;
+function getPaisaCircleModeKey() {
+  return `PaisaCircle_mode_${groupId}`;
 }
 
-function festifyClearAuthAndRedirect() {
+function PaisaCircleClearAuthAndRedirect() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
   localStorage.removeItem("token");
@@ -71,7 +71,7 @@ function festifyClearAuthAndRedirect() {
   }
 }
 
-function festifyIsTokenExpired(token) {
+function PaisaCircleIsTokenExpired(token) {
   if (!token) return true;
   try {
     const parts = token.split(".");
@@ -90,8 +90,8 @@ function getToken() {
     localStorage.getItem("token") ||
     localStorage.getItem("jwtToken") ||
     "";
-  if (!t || festifyIsTokenExpired(t)) {
-    festifyClearAuthAndRedirect();
+  if (!t || PaisaCircleIsTokenExpired(t)) {
+    PaisaCircleClearAuthAndRedirect();
     return "";
   }
   return t;
@@ -116,32 +116,32 @@ async function apiFetch(url, options = {}) {
 
   const res = await fetch(url, { ...options, headers });
   if (res.status === 401) {
-    festifyClearAuthAndRedirect();
+    PaisaCircleClearAuthAndRedirect();
     throw new Error("Unauthorized");
   }
   return res;
 }
 
 function ensureMobileUiHelpers() {
-  if (!document.getElementById("festifyToast")) {
+  if (!document.getElementById("PaisaCircleToast")) {
     const toast = document.createElement("div");
-    toast.id = "festifyToast";
+    toast.id = "PaisaCircleToast";
     toast.style.cssText =
       "position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(16px);max-width:calc(100vw - 32px);padding:10px 16px;border-radius:999px;background:#3B286D;color:#FFFFFF;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(59,40,109,0.28);opacity:0;pointer-events:none;transition:opacity 0.2s ease,transform 0.2s ease;z-index:200;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
     document.body.appendChild(toast);
   }
 
-  if (!document.getElementById("festifySheetBackdrop")) {
+  if (!document.getElementById("PaisaCircleSheetBackdrop")) {
     const backdrop = document.createElement("div");
-    backdrop.id = "festifySheetBackdrop";
+    backdrop.id = "PaisaCircleSheetBackdrop";
     backdrop.style.cssText =
       "position:fixed;inset:0;background:rgba(44,29,84,0.48);backdrop-filter:blur(2px);display:none;align-items:flex-end;justify-content:center;z-index:210;padding:0;";
     backdrop.innerHTML = `
-      <div id="festifySheetCard" style="width:100%;max-width:680px;background:#FFFFFF;border-radius:20px 20px 0 0;padding:18px 18px 22px;box-shadow:0 -12px 32px rgba(59,40,109,0.22);max-height:82vh;overflow-y:auto;">
+      <div id="PaisaCircleSheetCard" style="width:100%;max-width:680px;background:#FFFFFF;border-radius:20px 20px 0 0;padding:18px 18px 22px;box-shadow:0 -12px 32px rgba(59,40,109,0.22);max-height:82vh;overflow-y:auto;">
         <div style="width:40px;height:4px;border-radius:999px;background:#CBD5E1;margin:0 auto 14px;"></div>
-        <div id="festifySheetTitle" style="font-size:16px;font-weight:800;color:#322659;margin-bottom:10px;"></div>
-        <div id="festifySheetBody" style="font-size:13px;color:#322659;line-height:1.5;margin-bottom:12px;"></div>
-        <div id="festifySheetActions" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div id="PaisaCircleSheetTitle" style="font-size:16px;font-weight:800;color:#322659;margin-bottom:10px;"></div>
+        <div id="PaisaCircleSheetBody" style="font-size:13px;color:#322659;line-height:1.5;margin-bottom:12px;"></div>
+        <div id="PaisaCircleSheetActions" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
     `;
     backdrop.addEventListener("click", (e) => {
@@ -153,7 +153,7 @@ function ensureMobileUiHelpers() {
 
 function showToast(message, type = "info") {
   ensureMobileUiHelpers();
-  const toast = document.getElementById("festifyToast");
+  const toast = document.getElementById("PaisaCircleToast");
   if (!toast) return;
   toast.textContent = message;
   toast.style.background = type === "error" ? "#B91C1C" : "#3B286D";
@@ -167,7 +167,7 @@ function showToast(message, type = "info") {
 }
 
 function closeSheet(confirmed = false) {
-  const backdrop = document.getElementById("festifySheetBackdrop");
+  const backdrop = document.getElementById("PaisaCircleSheetBackdrop");
   if (backdrop) backdrop.style.display = "none";
   if (sheetRejectResolver) {
     const resolve = sheetRejectResolver;
@@ -178,10 +178,10 @@ function closeSheet(confirmed = false) {
 
 function openSheet({ title, bodyHtml, actions = [], showCancel = true }) {
   ensureMobileUiHelpers();
-  const backdrop = document.getElementById("festifySheetBackdrop");
-  const titleEl = document.getElementById("festifySheetTitle");
-  const bodyEl = document.getElementById("festifySheetBody");
-  const actionsEl = document.getElementById("festifySheetActions");
+  const backdrop = document.getElementById("PaisaCircleSheetBackdrop");
+  const titleEl = document.getElementById("PaisaCircleSheetTitle");
+  const bodyEl = document.getElementById("PaisaCircleSheetBody");
+  const actionsEl = document.getElementById("PaisaCircleSheetActions");
   if (!backdrop || !titleEl || !bodyEl || !actionsEl) return;
 
   titleEl.textContent = title || "";
@@ -239,7 +239,7 @@ function confirmSheet(title, messageHtml, confirmLabel = "Confirm", danger = fal
 }
 
 function getHiddenMsgKey() {
-  return `festify_hidden_msgs_${groupId}`;
+  return `PaisaCircle_hidden_msgs_${groupId}`;
 }
 
 function getHiddenMessageIds() {
@@ -258,12 +258,12 @@ function addHiddenMessageIds(ids) {
 }
 
 function applyRole(roleValue) {
-  const cached = sessionStorage.getItem("festify_group_role_" + groupId) || "";
+  const cached = sessionStorage.getItem("PaisaCircle_group_role_" + groupId) || "";
   const resolved = String(roleValue || cached || "MEMBER").toUpperCase();
   isLeftGroup = resolved === "LEFT";
   document.body.dataset.role = resolved === "ADMIN" ? "admin" : "member";
   document.body.dataset.left = isLeftGroup ? "true" : "false";
-  if (roleValue) sessionStorage.setItem("festify_group_role_" + groupId, resolved);
+  if (roleValue) sessionStorage.setItem("PaisaCircle_group_role_" + groupId, resolved);
 
   const chatForm = document.getElementById("chatForm");
   const addFundFab = document.getElementById("addFundFab");
@@ -328,16 +328,16 @@ document.getElementById("bannerBackLink")?.addEventListener("click", (e) => {
   }
 });
 
-function setFestifyMode(enabled) {
-  festifyModeEnabled = Boolean(enabled);
-  document.body.dataset.festifyMode = festifyModeEnabled ? "on" : "off";
+function setPaisaCircleMode(enabled) {
+  PaisaCircleModeEnabled = Boolean(enabled);
+  document.body.dataset.PaisaCircleMode = PaisaCircleModeEnabled ? "on" : "off";
   if (groupId) {
-    sessionStorage.setItem(getFestifyModeKey(), festifyModeEnabled ? "on" : "off");
+    sessionStorage.setItem(getPaisaCircleModeKey(), PaisaCircleModeEnabled ? "on" : "off");
   }
 
   const actionCard = document.querySelector(".action-card");
   if (actionCard) {
-    actionCard.classList.toggle("hidden", !festifyModeEnabled);
+    actionCard.classList.toggle("hidden", !PaisaCircleModeEnabled);
   }
 
   syncBackLinkForTab();
@@ -376,13 +376,13 @@ async function refreshFinanceData() {
     if (fRes.ok) {
       const fData = await fRes.json();
       fundsCache = Array.isArray(fData) ? fData : [];
-      sessionStorage.setItem("festify_funds_cache_" + groupId, JSON.stringify(fundsCache));
+      sessionStorage.setItem("PaisaCircle_funds_cache_" + groupId, JSON.stringify(fundsCache));
     }
 
     if (eRes.ok) {
       const eData = await eRes.json();
       expensesCache = Array.isArray(eData) ? eData : [];
-      sessionStorage.setItem("festify_expenses_cache_" + groupId, JSON.stringify(expensesCache));
+      sessionStorage.setItem("PaisaCircle_expenses_cache_" + groupId, JSON.stringify(expensesCache));
     }
   } catch {}
 
@@ -430,7 +430,7 @@ function switchTab(tab) {
 
   const actionCard = document.querySelector(".action-card");
   if (actionCard) {
-    actionCard.classList.toggle("hidden", !festifyModeEnabled);
+    actionCard.classList.toggle("hidden", !PaisaCircleModeEnabled);
   }
 
   const showSearch = activeTab === "funds" || activeTab === "expense";
@@ -556,7 +556,7 @@ function renderExpenses(keyword = "") {
 }
 
 async function loadData() {
-  const cachedName = sessionStorage.getItem("festify_group_name_" + groupId);
+  const cachedName = sessionStorage.getItem("PaisaCircle_group_name_" + groupId);
   if (groupTitleEl && cachedName) groupTitleEl.textContent = cachedName;
   applyRole(null);
 
@@ -577,12 +577,12 @@ async function loadData() {
     if (fRes.ok) fundsCache = await fRes.json();
     if (eRes.ok) expensesCache = await eRes.json();
   } catch {
-    fundsCache = JSON.parse(sessionStorage.getItem("festify_funds_cache_" + groupId) || "[]");
-    expensesCache = JSON.parse(sessionStorage.getItem("festify_expenses_cache_" + groupId) || "[]");
+    fundsCache = JSON.parse(sessionStorage.getItem("PaisaCircle_funds_cache_" + groupId) || "[]");
+    expensesCache = JSON.parse(sessionStorage.getItem("PaisaCircle_expenses_cache_" + groupId) || "[]");
   }
 
-  sessionStorage.setItem("festify_funds_cache_" + groupId, JSON.stringify(fundsCache));
-  sessionStorage.setItem("festify_expenses_cache_" + groupId, JSON.stringify(expensesCache));
+  sessionStorage.setItem("PaisaCircle_funds_cache_" + groupId, JSON.stringify(fundsCache));
+  sessionStorage.setItem("PaisaCircle_expenses_cache_" + groupId, JSON.stringify(expensesCache));
 
   renderFunds(sharedSearchInput?.value || "");
   renderExpenses(sharedSearchInput?.value || "");
@@ -597,7 +597,7 @@ sharedSearchInput?.addEventListener("input", (e) => {
 
 document.getElementById("fundUpdateBtn")?.addEventListener("click", () => {
   if (!selectedFund || isLeftGroup) return;
-  sessionStorage.setItem("festify_edit_fund_" + groupId, JSON.stringify(selectedFund));
+  sessionStorage.setItem("PaisaCircle_edit_fund_" + groupId, JSON.stringify(selectedFund));
   window.location.href = `add-fund.html?groupId=${encodeURIComponent(groupId)}&editId=${encodeURIComponent(selectedFund.fundId)}`;
 });
 
@@ -621,7 +621,7 @@ document.getElementById("fundDeleteBtn")?.addEventListener("click", async () => 
   }
 
   fundsCache = fundsCache.filter((x) => x.fundId !== selectedFund.fundId);
-  sessionStorage.setItem("festify_funds_cache_" + groupId, JSON.stringify(fundsCache));
+  sessionStorage.setItem("PaisaCircle_funds_cache_" + groupId, JSON.stringify(fundsCache));
   selectedFund = null;
   fundBar?.classList.add("hidden");
   renderFunds(sharedSearchInput?.value || "");
@@ -636,7 +636,7 @@ document.getElementById("fundCloseBtn")?.addEventListener("click", () => {
 
 document.getElementById("expenseUpdateBtn")?.addEventListener("click", () => {
   if (!selectedExpense || isLeftGroup) return;
-  sessionStorage.setItem("festify_edit_expense_" + groupId, JSON.stringify(selectedExpense));
+  sessionStorage.setItem("PaisaCircle_edit_expense_" + groupId, JSON.stringify(selectedExpense));
   window.location.href = `add-expense.html?groupId=${encodeURIComponent(groupId)}&editId=${encodeURIComponent(selectedExpense.expenseId)}`;
 });
 
@@ -660,7 +660,7 @@ document.getElementById("expenseDeleteBtn")?.addEventListener("click", async () 
   }
 
   expensesCache = expensesCache.filter((x) => x.expenseId !== selectedExpense.expenseId);
-  sessionStorage.setItem("festify_expenses_cache_" + groupId, JSON.stringify(expensesCache));
+  sessionStorage.setItem("PaisaCircle_expenses_cache_" + groupId, JSON.stringify(expensesCache));
   selectedExpense = null;
   expenseBar?.classList.add("hidden");
   renderExpenses(sharedSearchInput?.value || "");
@@ -689,26 +689,26 @@ function ensureAttachmentSheet() {
       showCancel: false,
       bodyHtml: `
         <div class="attach-grid">
-          <button type="button" id="festifyToggleTile" class="attach-tile ${festifyModeEnabled ? "is-on" : ""}">
+          <button type="button" id="PaisaCircleToggleTile" class="attach-tile ${PaisaCircleModeEnabled ? "is-on" : ""}">
             <span class="attach-tile-icon">
               <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
                 <path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2zm4 5v2h8V9H8zm0 4v2h5v-2H8z"/>
               </svg>
             </span>
-            <span class="attach-tile-label">Festify</span>
+            <span class="attach-tile-label">PaisaCircle</span>
           </button>
         </div>
       `,
       actions: [],
     });
 
-    const tile = document.getElementById("festifyToggleTile");
+    const tile = document.getElementById("PaisaCircleToggleTile");
     tile?.addEventListener("click", () => {
-      const nextState = !festifyModeEnabled;
-      setFestifyMode(nextState);
+      const nextState = !PaisaCircleModeEnabled;
+      setPaisaCircleMode(nextState);
       tile.classList.toggle("is-on", nextState);
       closeSheet(true);
-      showToast(nextState ? "Festify ON" : "Festify OFF");
+      showToast(nextState ? "PaisaCircle ON" : "PaisaCircle OFF");
     });
   });
 }
@@ -1416,8 +1416,8 @@ async function settleGroupCycle() {
     fundBar?.classList.add("hidden");
     expenseBar?.classList.add("hidden");
 
-    sessionStorage.removeItem("festify_funds_cache_" + groupId);
-    sessionStorage.removeItem("festify_expenses_cache_" + groupId);
+    sessionStorage.removeItem("PaisaCircle_funds_cache_" + groupId);
+    sessionStorage.removeItem("PaisaCircle_expenses_cache_" + groupId);
 
     await refreshFinanceData();
 
@@ -1450,7 +1450,7 @@ async function downloadGroupPdf() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `festify-group-${groupId}-report.pdf`;
+    a.download = `PaisaCircle-group-${groupId}-report.pdf`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1487,8 +1487,8 @@ document.addEventListener("visibilitychange", () => {
 if (!groupId) {
   window.location.replace("dashboard.html");
 } else if (getToken()) {
-  const savedMode = sessionStorage.getItem(getFestifyModeKey()) === "on";
-  setFestifyMode(savedMode);
+  const savedMode = sessionStorage.getItem(getPaisaCircleModeKey()) === "on";
+  setPaisaCircleMode(savedMode);
   ensureChatExtras();
   attachLinks();
   loadData().then(() => {

@@ -8,8 +8,8 @@ const selectedCount = document.getElementById("selectedCount");
 const createGroupBtn = document.getElementById("createGroupBtn");
 const groupAlert = document.getElementById("groupAlert");
 
-const TOKEN_KEY = "festify_jwt_token";
-const USER_KEY = "festify_user_data";
+const TOKEN_KEY = "PaisaCircle_jwt_token";
+const USER_KEY = "PaisaCircle_user_data";
 
 let searchTimer;
 let searchResults = [];

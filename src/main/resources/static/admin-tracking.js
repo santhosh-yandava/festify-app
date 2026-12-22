@@ -1,6 +1,6 @@
 const API_BASE = "/api";
-const TOKEN_KEY = "festify_jwt_token";
-const USER_KEY = "festify_user_data";
+const TOKEN_KEY = "PaisaCircle_jwt_token";
+const USER_KEY = "PaisaCircle_user_data";
 
 const params = new URLSearchParams(window.location.search);
 const groupId = params.get("groupId");
@@ -38,7 +38,7 @@ function clearAuthAndRedirect() {
   localStorage.removeItem(USER_KEY);
   localStorage.removeItem("token");
   localStorage.removeItem("jwtToken");
-  localStorage.removeItem("festify_guest_mode");
+  localStorage.removeItem("PaisaCircle_guest_mode");
   if (!window.location.pathname.endsWith("/login.html")) {
     window.location.replace("login.html");
   }
@@ -251,7 +251,7 @@ async function downloadPdfReport() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `festify-group-${groupId}-report.pdf`;
+  a.download = `PaisaCircle-group-${groupId}-report.pdf`;
   document.body.appendChild(a);
   a.click();
   a.remove();

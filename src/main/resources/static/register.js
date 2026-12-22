@@ -176,7 +176,7 @@ registerForm.addEventListener("submit", async function (event) {
         }
 
         if (data.token) {
-            localStorage.setItem("festify_jwt_token", data.token);
+            localStorage.setItem("PaisaCircle_jwt_token", data.token);
         }
 
         const userPayload = {
@@ -186,8 +186,8 @@ registerForm.addEventListener("submit", async function (event) {
             mobile: data.mobile || mobile
         };
 
-        localStorage.setItem("festify_user_data", JSON.stringify(userPayload));
-        localStorage.removeItem("festify_guest_mode");
+        localStorage.setItem("PaisaCircle_user_data", JSON.stringify(userPayload));
+        localStorage.removeItem("PaisaCircle_guest_mode");
 
         showAlert("success", "Account created successfully!");
 

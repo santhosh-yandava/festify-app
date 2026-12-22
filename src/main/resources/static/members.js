@@ -1,7 +1,7 @@
 const API_BASE = "/api";
 const SEARCH_API_URL = `${API_BASE}/auth/search`;
-const TOKEN_KEY = "festify_jwt_token";
-const USER_KEY = "festify_user_data";
+const TOKEN_KEY = "PaisaCircle_jwt_token";
+const USER_KEY = "PaisaCircle_user_data";
 
 const params = new URLSearchParams(window.location.search);
 const groupId = params.get("groupId");
@@ -158,7 +158,7 @@ function applyPageRole(role) {
   currentRole = normalized;
   document.body.dataset.role = normalized === "ADMIN" ? "admin" : "member";
   if (groupId) {
-    sessionStorage.setItem("festify_group_role_" + groupId, normalized);
+    sessionStorage.setItem("PaisaCircle_group_role_" + groupId, normalized);
   }
 }
 
@@ -173,7 +173,7 @@ function updateGroupHeaderUI() {
     groupSubtitleEl.textContent = `Group · ${count} ${count === 1 ? "participant" : "participants"}`;
   }
   if (groupId) {
-    sessionStorage.setItem("festify_group_name_" + groupId, displayName);
+    sessionStorage.setItem("PaisaCircle_group_name_" + groupId, displayName);
   }
 }
 
@@ -190,7 +190,7 @@ async function parseErrorMessage(res, fallback) {
 
 // 1. Load Group Details & Members
 async function loadGroupInfo() {
-  const cachedName = sessionStorage.getItem("festify_group_name_" + groupId);
+  const cachedName = sessionStorage.getItem("PaisaCircle_group_name_" + groupId);
   if (cachedName) {
     currentGroupName = cachedName;
     updateGroupHeaderUI();
@@ -675,8 +675,8 @@ confirmExitGroupBtn?.addEventListener("click", async () => {
       return;
     }
 
-    sessionStorage.removeItem("festify_group_role_" + groupId);
-    sessionStorage.removeItem("festify_group_name_" + groupId);
+    sessionStorage.removeItem("PaisaCircle_group_role_" + groupId);
+    sessionStorage.removeItem("PaisaCircle_group_name_" + groupId);
     showAlert("success", "You left the group. Redirecting...");
 
     setTimeout(() => {

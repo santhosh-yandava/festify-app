@@ -1,8 +1,8 @@
 const LOGIN_API_URL = "/api/auth/login";
 
-const TOKEN_KEY = "festify_jwt_token";
-const USER_KEY = "festify_user_data";
-const GUEST_KEY = "festify_guest_mode";
+const TOKEN_KEY = "PaisaCircle_jwt_token";
+const USER_KEY = "PaisaCircle_user_data";
+const GUEST_KEY = "PaisaCircle_guest_mode";
 
 const loginForm = document.getElementById("loginForm");
 const loginBtn = document.getElementById("loginBtn");
