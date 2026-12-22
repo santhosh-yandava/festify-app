@@ -30,7 +30,7 @@ body {
   max-width: 540px;
   min-height: 100vh;
   margin: 0 auto;
-  padding: 16px 14px 90px;
+  padding: 16px 14px 110px;
 }
 
 .page-head {
@@ -77,6 +77,27 @@ body {
   padding: 5px 10px;
   border-radius: 999px;
   white-space: nowrap;
+}
+
+/* Inline Green / Red Alert Banner */
+.alert {
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.alert.success {
+  background: #DCFCE7;
+  color: #166534;
+  border: 1px solid #86EFAC;
+}
+
+.alert.error {
+  background: #FEE2E2;
+  color: #991B1B;
+  border: 1px solid #FCA5A5;
 }
 
 .card {
@@ -202,6 +223,54 @@ td {
   font-weight: 700;
 }
 
+/* Inline Settle Confirm Bar (No browser confirm popup) */
+.confirm-card {
+  background: var(--soft);
+  border: 1px solid var(--primary);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.confirm-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.confirm-yes-btn {
+  flex: 1;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #DC2626;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirm-no-btn {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #FFFFFF;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .bottom-bar {
   position: fixed;
   left: 50%;
@@ -223,4 +292,9 @@ td {
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
   box-shadow: 0 6px 16px rgba(59, 40, 109, 0.28);
   cursor: pointer;
+}
+
+.settle-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }

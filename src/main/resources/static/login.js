@@ -1,5 +1,4 @@
-
-const LOGIN_API_URL = "http://localhost:8080/api/auth/login";
+const LOGIN_API_URL = "/api/auth/login";
 
 const TOKEN_KEY = "festify_jwt_token";
 const USER_KEY = "festify_user_data";
@@ -7,7 +6,6 @@ const GUEST_KEY = "festify_guest_mode";
 
 const loginForm = document.getElementById("loginForm");
 const loginBtn = document.getElementById("loginBtn");
-const guestBtn = document.getElementById("guestBtn");
 const loginAlert = document.getElementById("loginAlert");
 
 function showAlert(type, message) {
@@ -20,9 +18,29 @@ function clearAlert() {
     loginAlert.className = "alert hidden";
 }
 
-// Login
-loginForm.addEventListener("submit", async function (event) {
+function isJwtValid(token) {
+    try {
+        const parts = token.split(".");
+        if (parts.length !== 3) return false;
+        const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+        if (!payload.exp) return true;
+        return Date.now() < payload.exp * 1000 - 10000;
+    } catch {
+        return false;
+    }
+}
 
+// Already valid 30-day token unte login page skip chesi dashboard ki vellu
+const existingToken = localStorage.getItem(TOKEN_KEY);
+if (existingToken && isJwtValid(existingToken)) {
+    window.location.replace("dashboard.html");
+} else if (existingToken) {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+}
+localStorage.removeItem(GUEST_KEY);
+
+loginForm.addEventListener("submit", async function (event) {
     event.preventDefault();
     clearAlert();
 
@@ -33,7 +51,6 @@ loginForm.addEventListener("submit", async function (event) {
     loginBtn.textContent = "Signing In...";
 
     try {
-
         const response = await fetch(LOGIN_API_URL, {
             method: "POST",
             headers: {
@@ -58,7 +75,6 @@ loginForm.addEventListener("submit", async function (event) {
         }
 
         localStorage.removeItem(GUEST_KEY);
-
         localStorage.setItem(TOKEN_KEY, data.token);
 
         const userPayload = {
@@ -73,33 +89,20 @@ loginForm.addEventListener("submit", async function (event) {
         showAlert("success", "Login successful! Redirecting...");
 
         setTimeout(function () {
-            window.location.href = "dashboard.html";
+            window.location.replace("dashboard.html");
         }, 700);
-
     } catch (error) {
-
         showAlert("error", error.message);
-
     } finally {
-
         loginBtn.disabled = false;
         loginBtn.textContent = "Sign In";
     }
 });
 
-// Guest Login
-guestBtn.addEventListener("click", function () {
-
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-
-    localStorage.setItem(GUEST_KEY, "true");
-});
 const togglePassword = document.getElementById("togglePassword");
 const passwordInput = document.getElementById("pass");
 
-togglePassword.addEventListener("click", function() {
-
+togglePassword.addEventListener("click", function () {
     if (passwordInput.type === "password") {
         passwordInput.type = "text";
         togglePassword.textContent = "🙈";
@@ -107,5 +110,4 @@ togglePassword.addEventListener("click", function() {
         passwordInput.type = "password";
         togglePassword.textContent = "👁️";
     }
-
 });

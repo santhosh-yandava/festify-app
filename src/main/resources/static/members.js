@@ -1,10 +1,21 @@
-const API_BASE = "http://localhost:8080/api";
+const API_BASE = "/api";
 const SEARCH_API_URL = `${API_BASE}/auth/search`;
 const TOKEN_KEY = "festify_jwt_token";
 const USER_KEY = "festify_user_data";
 
 const params = new URLSearchParams(window.location.search);
 const groupId = params.get("groupId");
+
+// Alert & Inline Confirm Elements
+const membersAlert = document.getElementById("membersAlert");
+const removeMemberConfirmBox = document.getElementById("removeMemberConfirmBox");
+const removeMemberConfirmText = document.getElementById("removeMemberConfirmText");
+const confirmRemoveMemberBtn = document.getElementById("confirmRemoveMemberBtn");
+const cancelRemoveMemberBtn = document.getElementById("cancelRemoveMemberBtn");
+const exitGroupConfirmBox = document.getElementById("exitGroupConfirmBox");
+const exitGroupConfirmText = document.getElementById("exitGroupConfirmText");
+const confirmExitGroupBtn = document.getElementById("confirmExitGroupBtn");
+const cancelExitGroupBtn = document.getElementById("cancelExitGroupBtn");
 
 // Header & Group Info Elements
 const backBtn = document.getElementById("backBtn");
@@ -48,14 +59,60 @@ let membersCache = [];
 let searchResults = [];
 let selectedUserIds = new Set();
 let searchTimer = null;
+let pendingRemoveTarget = null;
+let alertTimer = null;
+
+function showAlert(type, message) {
+  if (!membersAlert) return;
+  membersAlert.textContent = message;
+  membersAlert.className = `alert ${type}`;
+  membersAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  clearTimeout(alertTimer);
+  alertTimer = setTimeout(() => {
+    membersAlert.className = "alert hidden";
+  }, 3500);
+}
+
+function clearAlert() {
+  if (!membersAlert) return;
+  membersAlert.textContent = "";
+  membersAlert.className = "alert hidden";
+}
+
+function clearAuthAndRedirect() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  localStorage.removeItem("token");
+  localStorage.removeItem("jwtToken");
+  if (!window.location.pathname.endsWith("/login.html")) {
+    window.location.replace("login.html");
+  }
+}
+
+function isTokenExpired(token) {
+  if (!token) return true;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return true;
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+    if (!payload.exp) return false;
+    return Date.now() >= payload.exp * 1000 - 10000;
+  } catch {
+    return true;
+  }
+}
 
 function getToken() {
-  return (
+  const token =
     localStorage.getItem(TOKEN_KEY) ||
     localStorage.getItem("token") ||
     localStorage.getItem("jwtToken") ||
-    ""
-  );
+    "";
+  if (!token || isTokenExpired(token)) {
+    clearAuthAndRedirect();
+    return "";
+  }
+  return token;
 }
 
 function authHeaders() {
@@ -65,6 +122,24 @@ function authHeaders() {
     headers["Authorization"] = `Bearer ${token}`;
   }
   return headers;
+}
+
+async function apiFetch(url, options = {}) {
+  const token = getToken();
+  if (!token) throw new Error("Session expired");
+
+  const headers = new Headers(options.headers || {});
+  headers.set("Authorization", `Bearer ${token}`);
+  if (options.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const res = await fetch(url, { ...options, headers });
+  if (res.status === 401) {
+    clearAuthAndRedirect();
+    throw new Error("Unauthorized");
+  }
+  return res;
 }
 
 function getCurrentUserId() {
@@ -122,7 +197,7 @@ async function loadGroupInfo() {
   }
 
   try {
-    const res = await fetch(`${API_BASE}/groups/${groupId}`, { headers: authHeaders() });
+    const res = await apiFetch(`${API_BASE}/groups/${groupId}`);
     if (res.ok) {
       const data = await res.json();
       currentGroupName = data.groupName || data.name || currentGroupName || `Group #${groupId}`;
@@ -140,7 +215,7 @@ async function loadMembers() {
   membersListEl.innerHTML = `<li class="member-row"><div class="member-meta"><span class="member-name">Loading participants...</span></div></li>`;
 
   try {
-    const res = await fetch(`${API_BASE}/groups/${groupId}/members`, { headers: authHeaders() });
+    const res = await apiFetch(`${API_BASE}/groups/${groupId}/members`);
     if (!res.ok) {
       const msg = await parseErrorMessage(res, "Unable to load group members.");
       membersListEl.innerHTML = `<li class="member-row"><div class="member-meta"><span class="member-name">${escapeHtml(msg)}</span></div></li>`;
@@ -149,7 +224,6 @@ async function loadMembers() {
 
     membersCache = await res.json();
 
-    // Sync logged-in user's latest role from members list (important after auto-promote or demote)
     const myId = getCurrentUserId();
     if (myId != null) {
       const me = membersCache.find((m) => Number(m.userId) === myId);
@@ -161,6 +235,7 @@ async function loadMembers() {
     updateGroupHeaderUI();
     renderMembersList();
   } catch (err) {
+    if (err.message === "Unauthorized" || err.message === "Session expired") return;
     console.error("Error loading members:", err);
     membersListEl.innerHTML = `<li class="member-row"><div class="member-meta"><span class="member-name">Error loading participants.</span></div></li>`;
   }
@@ -174,35 +249,37 @@ function renderMembersList() {
     return;
   }
 
-  const myId = getCurrentUserId();
+  // Always keep ADMINs on top, sorted alphabetically within each role
+  const sortedMembers = [...membersCache].sort((a, b) => {
+    const aAdmin = String(a.role || "MEMBER").toUpperCase() === "ADMIN" ? 0 : 1;
+    const bAdmin = String(b.role || "MEMBER").toUpperCase() === "ADMIN" ? 0 : 1;
+    if (aAdmin !== bAdmin) return aAdmin - bAdmin;
+
+    const nameA = String(a.username || "").toLowerCase();
+    const nameB = String(b.username || "").toLowerCase();
+    return nameA.localeCompare(nameB);
+  });
+
   membersListEl.innerHTML = "";
 
-  membersCache.forEach((member) => {
+  sortedMembers.forEach((member) => {
     const li = document.createElement("li");
     li.className = "member-row";
 
     const roleUpper = String(member.role || "MEMBER").toUpperCase();
     const isAdmin = roleUpper === "ADMIN";
-    const isSelf = myId != null && Number(member.userId) === myId;
-
     const initial = (member.username || "U").charAt(0).toUpperCase();
-    const subParts = [];
-    if (member.mobile) subParts.push(member.mobile);
-    if (member.email) subParts.push(member.email);
-    if (isSelf) subParts.push("You");
 
     li.innerHTML = `
       <div class="member-left">
         <div class="member-avatar">${escapeHtml(initial)}</div>
         <div class="member-meta">
           <span class="member-name">${escapeHtml(member.username || "User")}</span>
-          <span class="member-sub">${escapeHtml(subParts.join(" · "))}</span>
         </div>
       </div>
       <span class="role-badge ${isAdmin ? "admin" : "member"}">${isAdmin ? "Group admin" : "Member"}</span>
     `;
 
-    // Long-press (mobile/touch) + Right-click / click support for Admin actions
     let pressTimer = null;
     let longPressed = false;
 
@@ -266,7 +343,7 @@ function openMemberActionSheet(member) {
     leaveOpt.textContent = "Exit group";
     leaveOpt.addEventListener("click", () => {
       closeActionSheet();
-      handleLeaveGroup();
+      openExitConfirm();
     });
     sheetOptionsEl.appendChild(leaveOpt);
   } else if (currentRole === "ADMIN") {
@@ -294,7 +371,7 @@ function openMemberActionSheet(member) {
     removeBtn.textContent = "Remove from group";
     removeBtn.addEventListener("click", () => {
       closeActionSheet();
-      handleRemoveMember(member.userId, member.username);
+      openRemoveConfirm(member.userId, member.username);
     });
 
     sheetOptionsEl.appendChild(roleBtn);
@@ -316,46 +393,66 @@ function closeActionSheet() {
 }
 
 async function handleChangeRole(targetUserId, newRole) {
+  clearAlert();
   try {
-    const res = await fetch(`${API_BASE}/groups/${groupId}/members/${targetUserId}/role`, {
+    const res = await apiFetch(`${API_BASE}/groups/${groupId}/members/${targetUserId}/role`, {
       method: "PATCH",
-      headers: authHeaders(),
       body: JSON.stringify({ role: newRole }),
     });
 
     if (!res.ok) {
       const msg = await parseErrorMessage(res, "Failed to update role.");
-      alert(msg);
+      showAlert("error", msg);
       return;
     }
 
+    showAlert("success", "Member role updated.");
     await loadMembers();
   } catch (err) {
-    alert("Network error while updating member role.");
+    if (err.message === "Unauthorized" || err.message === "Session expired") return;
+    showAlert("error", "Network error while updating member role.");
   }
 }
 
-async function handleRemoveMember(targetUserId, username) {
-  const confirmed = confirm(`Remove ${username || "this member"} from ${currentGroupName || "this group"}?`);
-  if (!confirmed) return;
+function openRemoveConfirm(targetUserId, username) {
+  pendingRemoveTarget = { userId: targetUserId, username: username || "this member" };
+  if (removeMemberConfirmText) {
+    removeMemberConfirmText.textContent = `Remove ${pendingRemoveTarget.username} from ${currentGroupName || "this group"}?`;
+  }
+  removeMemberConfirmBox?.classList.remove("hidden");
+}
+
+function hideRemoveConfirm() {
+  pendingRemoveTarget = null;
+  removeMemberConfirmBox?.classList.add("hidden");
+}
+
+cancelRemoveMemberBtn?.addEventListener("click", hideRemoveConfirm);
+
+confirmRemoveMemberBtn?.addEventListener("click", async () => {
+  if (!pendingRemoveTarget) return;
+  const { userId: targetUserId, username } = pendingRemoveTarget;
+  hideRemoveConfirm();
+  clearAlert();
 
   try {
-    const res = await fetch(`${API_BASE}/groups/${groupId}/members/${targetUserId}`, {
+    const res = await apiFetch(`${API_BASE}/groups/${groupId}/members/${targetUserId}`, {
       method: "DELETE",
-      headers: authHeaders(),
     });
 
     if (!res.ok) {
       const msg = await parseErrorMessage(res, "Failed to remove member.");
-      alert(msg);
+      showAlert("error", msg);
       return;
     }
 
+    showAlert("success", `${username} removed from group.`);
     await loadMembers();
   } catch (err) {
-    alert("Network error while removing member.");
+    if (err.message === "Unauthorized" || err.message === "Session expired") return;
+    showAlert("error", "Network error while removing member.");
   }
-}
+});
 
 // 3. Edit Group Name (Admin only)
 if (editNameBtn) {
@@ -376,23 +473,23 @@ if (cancelNameBtn) {
 
 if (saveNameBtn) {
   saveNameBtn.addEventListener("click", async () => {
+    clearAlert();
     const updatedName = groupNameInput.value.trim();
     if (!updatedName) {
-      alert("Group name cannot be empty.");
+      showAlert("error", "Group name cannot be empty.");
       return;
     }
 
     saveNameBtn.disabled = true;
     try {
-      const res = await fetch(`${API_BASE}/groups/${groupId}`, {
+      const res = await apiFetch(`${API_BASE}/groups/${groupId}`, {
         method: "PATCH",
-        headers: authHeaders(),
         body: JSON.stringify({ groupName: updatedName }),
       });
 
       if (!res.ok) {
         const msg = await parseErrorMessage(res, "Failed to update group name.");
-        alert(msg);
+        showAlert("error", msg);
         return;
       }
 
@@ -401,8 +498,10 @@ if (saveNameBtn) {
       updateGroupHeaderUI();
       editNameBox.classList.add("hidden");
       groupNameDisplayRow.classList.remove("hidden");
+      showAlert("success", "Group name updated.");
     } catch (err) {
-      alert("Network error while updating group name.");
+      if (err.message === "Unauthorized" || err.message === "Session expired") return;
+      showAlert("error", "Network error while updating group name.");
     } finally {
       saveNameBtn.disabled = false;
     }
@@ -434,10 +533,7 @@ if (memberSearchInput) {
 
 async function searchCandidateUsers(keyword) {
   try {
-    const res = await fetch(`${SEARCH_API_URL}?keyword=${encodeURIComponent(keyword)}`, {
-      method: "GET",
-      headers: authHeaders(),
-    });
+    const res = await apiFetch(`${SEARCH_API_URL}?keyword=${encodeURIComponent(keyword)}`);
     if (!res.ok) {
       memberSearchResults.innerHTML = `<p class="hint-text">Unable to search users.</p>`;
       return;
@@ -446,6 +542,7 @@ async function searchCandidateUsers(keyword) {
     searchResults = Array.isArray(data) ? data : [];
     renderSearchResults();
   } catch (err) {
+    if (err.message === "Unauthorized" || err.message === "Session expired") return;
     memberSearchResults.innerHTML = `<p class="hint-text">Search error.</p>`;
   }
 }
@@ -476,7 +573,7 @@ function renderSearchResults() {
     row.className = "search-result-item";
 
     const info = document.createElement("div");
-    info.innerHTML = `<strong>${escapeHtml(user.username)}</strong> <span class="member-sub">(${escapeHtml(user.mobile || user.email || `ID: ${uid}`)})</span>`;
+    info.innerHTML = `<strong>${escapeHtml(user.username)}</strong>`;
 
     const actionEl = document.createElement("button");
     actionEl.type = "button";
@@ -506,22 +603,22 @@ function renderSearchResults() {
 
 if (confirmAddMembersBtn) {
   confirmAddMembersBtn.addEventListener("click", async () => {
+    clearAlert();
     if (selectedUserIds.size === 0) {
-      alert("Select at least one user to add.");
+      showAlert("error", "Select at least one user to add.");
       return;
     }
 
     confirmAddMembersBtn.disabled = true;
     try {
-      const res = await fetch(`${API_BASE}/groups/${groupId}/members`, {
+      const res = await apiFetch(`${API_BASE}/groups/${groupId}/members`, {
         method: "POST",
-        headers: authHeaders(),
         body: JSON.stringify({ memberIds: Array.from(selectedUserIds) }),
       });
 
       if (!res.ok) {
         const msg = await parseErrorMessage(res, "Failed to add members.");
-        alert(msg);
+        showAlert("error", msg);
         return;
       }
 
@@ -531,9 +628,11 @@ if (confirmAddMembersBtn) {
       searchResults = [];
       renderSearchResults();
       addMembersDrawer.classList.add("hidden");
+      showAlert("success", "Members added to group.");
       await loadMembers();
     } catch (err) {
-      alert("Network error while adding members.");
+      if (err.message === "Unauthorized" || err.message === "Session expired") return;
+      showAlert("error", "Network error while adding members.");
     } finally {
       confirmAddMembersBtn.disabled = false;
     }
@@ -541,37 +640,54 @@ if (confirmAddMembersBtn) {
 }
 
 // 5. Exit Group
-async function handleLeaveGroup() {
-  const confirmed = confirm(`Exit "${currentGroupName || "this group"}"?`);
-  if (!confirmed) return;
+function openExitConfirm() {
+  if (exitGroupConfirmText) {
+    exitGroupConfirmText.textContent = `Exit "${currentGroupName || "this group"}"?`;
+  }
+  exitGroupConfirmBox?.classList.remove("hidden");
+}
 
+function hideExitConfirm() {
+  exitGroupConfirmBox?.classList.add("hidden");
+}
+
+exitGroupBtn?.addEventListener("click", () => {
+  clearAlert();
+  openExitConfirm();
+});
+
+cancelExitGroupBtn?.addEventListener("click", hideExitConfirm);
+
+confirmExitGroupBtn?.addEventListener("click", async () => {
+  hideExitConfirm();
+  clearAlert();
   exitGroupBtn.disabled = true;
+
   try {
-    const res = await fetch(`${API_BASE}/groups/${groupId}/leave`, {
+    const res = await apiFetch(`${API_BASE}/groups/${groupId}/leave`, {
       method: "DELETE",
-      headers: authHeaders(),
     });
 
     if (!res.ok) {
       const msg = await parseErrorMessage(res, "Unable to leave group.");
-      alert(msg);
+      showAlert("error", msg);
       exitGroupBtn.disabled = false;
       return;
     }
 
     sessionStorage.removeItem("festify_group_role_" + groupId);
     sessionStorage.removeItem("festify_group_name_" + groupId);
-    alert("You left the group");
-    window.location.href = "dashboard.html";
+    showAlert("success", "You left the group. Redirecting...");
+
+    setTimeout(() => {
+      window.location.replace("dashboard.html");
+    }, 600);
   } catch (err) {
-    alert("Network error while leaving group.");
+    if (err.message === "Unauthorized" || err.message === "Session expired") return;
+    showAlert("error", "Network error while leaving group.");
     exitGroupBtn.disabled = false;
   }
-}
-
-if (exitGroupBtn) {
-  exitGroupBtn.addEventListener("click", handleLeaveGroup);
-}
+});
 
 if (closeSheetBtn) {
   closeSheetBtn.addEventListener("click", closeActionSheet);
@@ -595,8 +711,8 @@ function escapeHtml(text) {
 }
 
 if (!groupId) {
-  window.location.href = "dashboard.html";
-} else {
+  window.location.replace("dashboard.html");
+} else if (getToken()) {
   if (backBtn) {
     backBtn.setAttribute("href", `group-detail.html?groupId=${encodeURIComponent(groupId)}`);
   }

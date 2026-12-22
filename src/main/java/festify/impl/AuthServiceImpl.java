@@ -305,4 +305,37 @@ public MessageResponse resetPassword(ResetPasswordRequest request) {
                 .map(u -> new UserResponse(u.getId(), u.getUsername(), u.getEmail(), u.getMobile()))
                 .toList();
     }
+    @Override
+    @Transactional(readOnly = true)
+    public UserResponse getProfile(String email) {
+        User user = userRepository.findByEmail(email.trim().toLowerCase())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        return new UserResponse(user.getId(), user.getUsername(), user.getEmail(), user.getMobile());
+    }
+
+    @Override
+    @Transactional
+    public UserResponse updateUsername(String email, String newUsername) {
+        User user = userRepository.findByEmail(email.trim().toLowerCase())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (newUsername == null || newUsername.trim().isEmpty()) {
+            throw new IllegalArgumentException("Username cannot be empty");
+        }
+
+        // Instagram format: lowercase, letters/numbers/._ only, 3-30 chars
+        String cleaned = newUsername.trim().replaceFirst("^@", "").toLowerCase();
+        if (!cleaned.matches("^[a-z0-9._]{3,30}$")) {
+            throw new IllegalArgumentException(
+                    "Username must be 3-30 characters using only lowercase letters, numbers, dots (.) or underscores (_)");
+        }
+
+        if (!cleaned.equalsIgnoreCase(user.getUsername()) && userRepository.existsByUsername(cleaned)) {
+            throw new IllegalArgumentException("Username already taken");
+        }
+
+        user.setUsername(cleaned);
+        User saved = userRepository.save(user);
+        return new UserResponse(saved.getId(), saved.getUsername(), saved.getEmail(), saved.getMobile());
+    }
 }

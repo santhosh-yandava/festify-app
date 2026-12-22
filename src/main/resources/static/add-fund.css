@@ -101,6 +101,31 @@ body {
   box-shadow: 0 14px 30px rgba(59, 40, 109, 0.10);
 }
 
+/* Inline Green / Red Alert Banner */
+.alert {
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+
+.alert.success {
+  background: #DCFCE7;
+  color: #166534;
+  border: 1px solid #86EFAC;
+}
+
+.alert.error {
+  background: #FEE2E2;
+  color: #991B1B;
+  border: 1px solid #FCA5A5;
+}
+
+.hidden {
+  display: none !important;
+}
+
 .field-group {
   margin-bottom: 20px;
 }

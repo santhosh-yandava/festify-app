@@ -97,4 +97,25 @@ public class AuthController {
             @RequestParam(name = "keyword", defaultValue = "") String keyword) {
         return ResponseEntity.ok(authService.searchUsers(keyword));
     }
+ // Profile details get cheyataniki
+    @GetMapping("/me")
+    public ResponseEntity<UserResponse> getMyProfile(
+            org.springframework.security.core.Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(authService.getProfile(authentication.getName()));
+    }
+
+    // Instagram-style Username (ID) update cheyataniki
+    @PatchMapping("/me/username")
+    public ResponseEntity<UserResponse> updateMyUsername(
+            @RequestBody Map<String, String> body,
+            org.springframework.security.core.Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        String newUsername = body != null ? body.get("username") : null;
+        return ResponseEntity.ok(authService.updateUsername(authentication.getName(), newUsername));
+    }
 }

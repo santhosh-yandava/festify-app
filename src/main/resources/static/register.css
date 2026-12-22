@@ -130,6 +130,17 @@ input[readonly] {
   cursor: default;
 }
 
+.spam-note {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.spam-note strong {
+  color: var(--primary);
+}
+
 .btn-main {
   width: 100%;
   padding: 12px;
@@ -145,15 +156,6 @@ input[readonly] {
 .btn-main:disabled {
   opacity: 0.7;
   cursor: not-allowed;
-}
-
-.btn-guest {
-  padding: 11px;
-  border-radius: 10px;
-  background: var(--soft);
-  border: 1px solid var(--primary);
-  text-align: center;
-  font-size: 14px;
 }
 
 .alert {
@@ -200,24 +202,25 @@ input[readonly] {
     padding: 24px 20px;
   }
 }
+
 .password-wrapper {
-    position: relative;
-    width: 100%;
+  position: relative;
+  width: 100%;
 }
 
 .password-wrapper input {
-    width: 100%;
-    padding-right: 45px;
-    box-sizing: border-box;
+  width: 100%;
+  padding-right: 45px;
+  box-sizing: border-box;
 }
 
 .toggle-password {
-    position: absolute;
-    right: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    font-size: 18px;
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
 }

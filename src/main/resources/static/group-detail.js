@@ -1,5 +1,6 @@
-const API_BASE = "http://localhost:8080/api";
+const API_BASE = "/api";
 const TOKEN_KEY = "festify_jwt_token";
+const USER_KEY = "festify_user_data";
 
 const params = new URLSearchParams(window.location.search);
 const groupId = params.get("groupId");
@@ -46,6 +47,80 @@ let isLeftGroup = false;
 
 let toastTimer = null;
 let sheetRejectResolver = null;
+
+function escapeHtml(text) {
+  if (text == null) return "";
+  return String(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function getFestifyModeKey() {
+  return `festify_mode_${groupId}`;
+}
+
+function festifyClearAuthAndRedirect() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  localStorage.removeItem("token");
+  localStorage.removeItem("jwtToken");
+  if (!window.location.pathname.endsWith("/login.html")) {
+    window.location.replace("login.html");
+  }
+}
+
+function festifyIsTokenExpired(token) {
+  if (!token) return true;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return true;
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+    if (!payload.exp) return false;
+    return Date.now() >= payload.exp * 1000 - 10000;
+  } catch {
+    return true;
+  }
+}
+
+function getToken() {
+  const t =
+    localStorage.getItem(TOKEN_KEY) ||
+    localStorage.getItem("token") ||
+    localStorage.getItem("jwtToken") ||
+    "";
+  if (!t || festifyIsTokenExpired(t)) {
+    festifyClearAuthAndRedirect();
+    return "";
+  }
+  return t;
+}
+
+function authHeaders() {
+  const headers = { "Content-Type": "application/json" };
+  const t = getToken();
+  if (t) headers["Authorization"] = `Bearer ${t}`;
+  return headers;
+}
+
+async function apiFetch(url, options = {}) {
+  const token = getToken();
+  if (!token) throw new Error("Session expired");
+
+  const headers = new Headers(options.headers || {});
+  headers.set("Authorization", `Bearer ${token}`);
+  if (options.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const res = await fetch(url, { ...options, headers });
+  if (res.status === 401) {
+    festifyClearAuthAndRedirect();
+    throw new Error("Unauthorized");
+  }
+  return res;
+}
 
 function ensureMobileUiHelpers() {
   if (!document.getElementById("festifyToast")) {
@@ -146,12 +221,12 @@ function openSheet({ title, bodyHtml, actions = [], showCancel = true }) {
   backdrop.style.display = "flex";
 }
 
-function confirmSheet(title, message, confirmLabel = "Confirm", danger = false) {
+function confirmSheet(title, messageHtml, confirmLabel = "Confirm", danger = false) {
   return new Promise((resolve) => {
     sheetRejectResolver = resolve;
     openSheet({
       title,
-      bodyHtml: `<p style="margin:0;color:#322659;">${message}</p>`,
+      bodyHtml: `<p style="margin:0;color:#322659;">${messageHtml}</p>`,
       actions: [
         {
           label: confirmLabel,
@@ -180,22 +255,6 @@ function addHiddenMessageIds(ids) {
   const set = getHiddenMessageIds();
   ids.forEach((id) => set.add(Number(id)));
   localStorage.setItem(getHiddenMsgKey(), JSON.stringify([...set]));
-}
-
-function getToken() {
-  return (
-    localStorage.getItem(TOKEN_KEY) ||
-    localStorage.getItem("token") ||
-    localStorage.getItem("jwtToken") ||
-    ""
-  );
-}
-
-function authHeaders() {
-  const headers = { "Content-Type": "application/json" };
-  const t = getToken();
-  if (t) headers["Authorization"] = `Bearer ${t}`;
-  return headers;
 }
 
 function applyRole(roleValue) {
@@ -272,17 +331,16 @@ document.getElementById("bannerBackLink")?.addEventListener("click", (e) => {
 function setFestifyMode(enabled) {
   festifyModeEnabled = Boolean(enabled);
   document.body.dataset.festifyMode = festifyModeEnabled ? "on" : "off";
+  if (groupId) {
+    sessionStorage.setItem(getFestifyModeKey(), festifyModeEnabled ? "on" : "off");
+  }
 
   const actionCard = document.querySelector(".action-card");
   if (actionCard) {
     actionCard.classList.toggle("hidden", !festifyModeEnabled);
   }
 
-  if (!festifyModeEnabled && activeTab !== "chat") {
-    switchTab("chat");
-  } else {
-    syncBackLinkForTab();
-  }
+  syncBackLinkForTab();
 }
 
 function updatePayView() {
@@ -302,9 +360,9 @@ async function refreshFinanceData() {
   if (!groupId) return;
   try {
     const [gRes, fRes, eRes] = await Promise.all([
-      fetch(`${API_BASE}/groups/${groupId}`, { cache: "no-store", headers: authHeaders() }),
-      fetch(`${API_BASE}/groups/${groupId}/funds`, { cache: "no-store", headers: authHeaders() }),
-      fetch(`${API_BASE}/groups/${groupId}/expenses`, { cache: "no-store", headers: authHeaders() }),
+      apiFetch(`${API_BASE}/groups/${groupId}`, { cache: "no-store" }),
+      apiFetch(`${API_BASE}/groups/${groupId}/funds`, { cache: "no-store" }),
+      apiFetch(`${API_BASE}/groups/${groupId}/expenses`, { cache: "no-store" }),
     ]);
 
     if (gRes.ok) {
@@ -405,6 +463,7 @@ function getSortedFunds(list) {
 }
 
 function renderFunds(keyword = "") {
+  if (!fundsBody) return;
   const kw = keyword.trim().toLowerCase();
   const baseList = kw
     ? fundsCache.filter((f) =>
@@ -437,8 +496,8 @@ function renderFunds(keyword = "") {
       tr.addEventListener("dblclick", () => {
         if (!isAdmin()) return;
         selectedFund = f;
-        fundLabel.textContent = `${f.contributorName} (${formatINR(f.cashAmount)})`;
-        fundBar.classList.remove("hidden");
+        if (fundLabel) fundLabel.textContent = `${f.contributorName} (${formatINR(f.cashAmount)})`;
+        fundBar?.classList.remove("hidden");
       });
     });
   }
@@ -456,6 +515,7 @@ function getSortedExpenses(list) {
 }
 
 function renderExpenses(keyword = "") {
+  if (!expensesBody) return;
   const kw = keyword.trim().toLowerCase();
   const baseList = kw
     ? expensesCache.filter((e) => String(e.itemName || "").toLowerCase().includes(kw))
@@ -485,8 +545,8 @@ function renderExpenses(keyword = "") {
       tr.addEventListener("dblclick", () => {
         if (!isAdmin()) return;
         selectedExpense = ex;
-        expenseLabel.textContent = `${ex.itemName} (${formatINR(ex.amount)})`;
-        expenseBar.classList.remove("hidden");
+        if (expenseLabel) expenseLabel.textContent = `${ex.itemName} (${formatINR(ex.amount)})`;
+        expenseBar?.classList.remove("hidden");
       });
     });
   }
@@ -502,9 +562,9 @@ async function loadData() {
 
   try {
     const [gRes, fRes, eRes] = await Promise.all([
-      fetch(`${API_BASE}/groups/${groupId}`, { cache: "no-store", headers: authHeaders() }),
-      fetch(`${API_BASE}/groups/${groupId}/funds`, { cache: "no-store", headers: authHeaders() }),
-      fetch(`${API_BASE}/groups/${groupId}/expenses`, { cache: "no-store", headers: authHeaders() }),
+      apiFetch(`${API_BASE}/groups/${groupId}`, { cache: "no-store" }),
+      apiFetch(`${API_BASE}/groups/${groupId}/funds`, { cache: "no-store" }),
+      apiFetch(`${API_BASE}/groups/${groupId}/expenses`, { cache: "no-store" }),
     ]);
 
     if (gRes.ok) {
@@ -545,24 +605,25 @@ document.getElementById("fundDeleteBtn")?.addEventListener("click", async () => 
   if (!selectedFund || isLeftGroup) return;
   const ok = await confirmSheet(
     "Delete Contribution",
-    `Remove contribution by <b>${selectedFund.contributorName}</b>?`,
+    `Remove contribution by <b>${escapeHtml(selectedFund.contributorName)}</b>?`,
     "Delete",
     true
   );
   if (!ok) return;
 
   try {
-    const res = await fetch(`${API_BASE}/groups/${groupId}/funds/${selectedFund.fundId}`, {
+    const res = await apiFetch(`${API_BASE}/groups/${groupId}/funds/${selectedFund.fundId}`, {
       method: "DELETE",
-      headers: authHeaders(),
     });
     if (!res.ok) return showToast(await res.text().catch(() => "Delete failed."), "error");
-  } catch {}
+  } catch {
+    return;
+  }
 
   fundsCache = fundsCache.filter((x) => x.fundId !== selectedFund.fundId);
   sessionStorage.setItem("festify_funds_cache_" + groupId, JSON.stringify(fundsCache));
   selectedFund = null;
-  fundBar.classList.add("hidden");
+  fundBar?.classList.add("hidden");
   renderFunds(sharedSearchInput?.value || "");
   updatePayView();
   showToast("Contribution deleted.");
@@ -570,7 +631,7 @@ document.getElementById("fundDeleteBtn")?.addEventListener("click", async () => 
 
 document.getElementById("fundCloseBtn")?.addEventListener("click", () => {
   selectedFund = null;
-  fundBar.classList.add("hidden");
+  fundBar?.classList.add("hidden");
 });
 
 document.getElementById("expenseUpdateBtn")?.addEventListener("click", () => {
@@ -583,24 +644,25 @@ document.getElementById("expenseDeleteBtn")?.addEventListener("click", async () 
   if (!selectedExpense || isLeftGroup) return;
   const ok = await confirmSheet(
     "Delete Expense",
-    `Remove expense <b>${selectedExpense.itemName}</b>?`,
+    `Remove expense <b>${escapeHtml(selectedExpense.itemName)}</b>?`,
     "Delete",
     true
   );
   if (!ok) return;
 
   try {
-    const res = await fetch(`${API_BASE}/groups/${groupId}/expenses/${selectedExpense.expenseId}`, {
+    const res = await apiFetch(`${API_BASE}/groups/${groupId}/expenses/${selectedExpense.expenseId}`, {
       method: "DELETE",
-      headers: authHeaders(),
     });
     if (!res.ok) return showToast(await res.text().catch(() => "Delete failed."), "error");
-  } catch {}
+  } catch {
+    return;
+  }
 
   expensesCache = expensesCache.filter((x) => x.expenseId !== selectedExpense.expenseId);
   sessionStorage.setItem("festify_expenses_cache_" + groupId, JSON.stringify(expensesCache));
   selectedExpense = null;
-  expenseBar.classList.add("hidden");
+  expenseBar?.classList.add("hidden");
   renderExpenses(sharedSearchInput?.value || "");
   updatePayView();
   showToast("Expense deleted.");
@@ -608,7 +670,7 @@ document.getElementById("expenseDeleteBtn")?.addEventListener("click", async () 
 
 document.getElementById("expenseCloseBtn")?.addEventListener("click", () => {
   selectedExpense = null;
-  expenseBar.classList.add("hidden");
+  expenseBar?.classList.add("hidden");
 });
 
 function ensureAttachmentSheet() {
@@ -672,9 +734,8 @@ function ensureChatExtras() {
       );
       if (!ok) return;
       try {
-        const res = await fetch(`${API_BASE}/groups/${groupId}/messages/clear`, {
+        const res = await apiFetch(`${API_BASE}/groups/${groupId}/messages/clear`, {
           method: "POST",
-          headers: authHeaders(),
         });
         if (!res.ok) return showToast(await res.text().catch(() => "Failed to clear chat."), "error");
         messagesById.clear();
@@ -682,6 +743,7 @@ function ensureChatExtras() {
         isSelectionMode = false;
         lastMessageId = 0;
         clearReplyQuote();
+        syncSelectionCheckboxes();
         updateChatActionBar();
         const box = document.getElementById("chatMessagesBox");
         if (box) box.innerHTML = `<p class="loading-state">Chat cleared.</p>`;
@@ -796,10 +858,10 @@ function openMessageInfoModal() {
       ? list
           .map(
             (n) =>
-              `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#F3F0FF;color:#3B286D;font-size:12px;font-weight:600;margin:2px;">${n}</span>`
+              `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#F3F0FF;color:#3B286D;font-size:12px;font-weight:600;margin:2px;">${escapeHtml(n)}</span>`
           )
           .join("")
-      : `<span style="color:#8A94A6;font-size:12px;">${emptyText}</span>`;
+      : `<span style="color:#8A94A6;font-size:12px;">${escapeHtml(emptyText)}</span>`;
 
   openSheet({
     title: "Message Info",
@@ -828,7 +890,7 @@ async function deleteSelectedForMe() {
   if (!ok) return;
   addHiddenMessageIds(ids);
   ids.forEach((id) => {
-    document.querySelector(`.chat-msg[data-id="${id}"]`)?.remove();
+    document.querySelector(`.chat-msg-row[data-row-id="${id}"]`)?.remove();
   });
   clearChatSelection();
   showToast("Deleted for you");
@@ -873,10 +935,19 @@ function updateChatActionBar() {
   if (delEveryoneBtn) delEveryoneBtn.classList.toggle("hidden", !canDeleteEveryone);
 }
 
+function syncSelectionCheckboxes() {
+  document.body.classList.toggle("chat-selecting", isSelectionMode);
+  document.querySelectorAll(".chat-select-checkbox").forEach((cb) => {
+    const id = Number(cb.dataset.id);
+    cb.checked = selectedMessageIds.has(id);
+  });
+}
+
 function clearChatSelection() {
   selectedMessageIds.clear();
   isSelectionMode = false;
   document.querySelectorAll(".chat-msg.selected").forEach((el) => el.classList.remove("selected"));
+  syncSelectionCheckboxes();
   updateChatActionBar();
 }
 
@@ -891,16 +962,59 @@ function toggleMessageSelection(msgId, wrapEl) {
   if (selectedMessageIds.size === 0) {
     isSelectionMode = false;
   }
+  syncSelectionCheckboxes();
   updateChatActionBar();
 }
 
+function parseChatDate(isoString) {
+  if (!isoString) return null;
+  const raw = String(isoString).trim();
+  const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
+  const normalized = hasTz ? raw : raw.replace(" ", "T");
+  const d = new Date(normalized);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 function formatChatTime(isoString) {
-  if (!isoString) {
-    return new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+  const d = parseChatDate(isoString);
+  if (!d) {
+    return isoString
+      ? String(isoString).slice(11, 16)
+      : new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
   }
-  const d = new Date(isoString);
-  if (Number.isNaN(d.getTime())) return String(isoString).slice(11, 16);
   return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+}
+
+function getDateKey(isoString) {
+  const d = parseChatDate(isoString);
+  if (!d) return isoString ? String(isoString).slice(0, 10) : "unknown";
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function formatDateDivider(isoString) {
+  const d = parseChatDate(isoString);
+  if (!d) return isoString ? String(isoString).slice(0, 10) : "";
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const msgDayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diffDays = Math.round((todayStart - msgDayStart) / 86400000);
+
+  if (diffDays === 0) return "Today";
+  if (diffDays === 1) return "Yesterday";
+
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function getRenderedDateKeys(box) {
+  const keys = new Set();
+  box.querySelectorAll(".chat-date-divider").forEach((el) => {
+    if (el.dataset.dateKey) keys.add(el.dataset.dateKey);
+  });
+  return keys;
 }
 
 function getTickMarkup(m) {
@@ -933,7 +1047,7 @@ function scrollToMessage(targetId) {
   }, 1100);
 }
 
-function appendChatBubble(m) {
+function appendChatBubble(m, renderedDateKeys) {
   const box = document.getElementById("chatMessagesBox");
   if (!box) return;
 
@@ -942,6 +1056,16 @@ function appendChatBubble(m) {
 
   box.querySelector(".loading-state")?.remove();
   if (msgId) messagesById.set(msgId, m);
+
+  const dateKey = getDateKey(m.createdAt);
+  if (dateKey !== "unknown" && !renderedDateKeys.has(dateKey)) {
+    renderedDateKeys.add(dateKey);
+    const divider = document.createElement("div");
+    divider.className = "chat-date-divider";
+    divider.dataset.dateKey = dateKey;
+    divider.textContent = formatDateDivider(m.createdAt);
+    box.appendChild(divider);
+  }
 
   if (isLeaveSystemMessage(m)) {
     const pill = document.createElement("div");
@@ -952,9 +1076,26 @@ function appendChatBubble(m) {
     return;
   }
 
+  const row = document.createElement("div");
+  row.className = m.mine ? "chat-msg-row mine" : "chat-msg-row other";
+  row.dataset.rowId = msgId;
+
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.className = "chat-select-checkbox";
+  checkbox.dataset.id = msgId;
+  checkbox.checked = selectedMessageIds.has(msgId);
+  checkbox.addEventListener("change", (e) => {
+    e.stopPropagation();
+    isSelectionMode = true;
+    const wrapEl = row.querySelector(".chat-msg");
+    toggleMessageSelection(msgId, wrapEl);
+  });
+
   const wrap = document.createElement("div");
   wrap.className = m.mine ? "chat-msg mine" : "chat-msg other";
   wrap.dataset.id = msgId;
+  if (selectedMessageIds.has(msgId)) wrap.classList.add("selected");
 
   if (!m.mine) {
     const sender = document.createElement("div");
@@ -967,7 +1108,13 @@ function appendChatBubble(m) {
     const quote = document.createElement("div");
     quote.style.cssText =
       "font-size:11px;padding:5px 8px;margin-bottom:4px;border-radius:8px;border-left:3px solid #C4B5FD;background:rgba(255,255,255,0.14);cursor:pointer;";
-    quote.innerHTML = `<div style="font-weight:700;">${m.replyToSenderName || "Member"}</div><div>${m.replyToSnippet}</div>`;
+    const quoteSender = document.createElement("div");
+    quoteSender.style.fontWeight = "700";
+    quoteSender.textContent = m.replyToSenderName || "Member";
+    const quoteBody = document.createElement("div");
+    quoteBody.textContent = m.replyToSnippet;
+    quote.appendChild(quoteSender);
+    quote.appendChild(quoteBody);
     quote.addEventListener("click", (e) => {
       e.stopPropagation();
       scrollToMessage(m.replyToMessageId);
@@ -1019,7 +1166,15 @@ function appendChatBubble(m) {
     toggleMessageSelection(msgId, wrap);
   });
 
-  box.appendChild(wrap);
+  if (m.mine) {
+    row.appendChild(checkbox);
+    row.appendChild(wrap);
+  } else {
+    row.appendChild(wrap);
+    row.appendChild(checkbox);
+  }
+
+  box.appendChild(row);
 }
 
 async function markMessagesReadIfNeeded(messages) {
@@ -1028,9 +1183,8 @@ async function markMessagesReadIfNeeded(messages) {
   if (maxId <= 0 || maxId <= lastReadSentId) return;
   lastReadSentId = maxId;
   try {
-    await fetch(`${API_BASE}/groups/${groupId}/messages/read`, {
+    await apiFetch(`${API_BASE}/groups/${groupId}/messages/read`, {
       method: "POST",
-      headers: authHeaders(),
       body: JSON.stringify({ lastReadMessageId: maxId }),
     });
   } catch {}
@@ -1058,6 +1212,8 @@ function renderChatMessages(messages, reset = false) {
   const wasNearBottom = box.scrollTop + box.clientHeight >= prevScrollHeight - 80;
   let appendedNew = false;
 
+  const renderedDateKeys = getRenderedDateKeys(box);
+
   visibleMessages.forEach((m) => {
     const id = Number(m.messageId || 0);
     if (!id) return;
@@ -1071,13 +1227,17 @@ function renderChatMessages(messages, reset = false) {
       if (timeEl && m.mine && !m.deleted) {
         timeEl.innerHTML = `${formatChatTime(m.createdAt)}${getTickMarkup(m)}`;
       }
+      const cb = box.querySelector(`.chat-select-checkbox[data-id="${id}"]`);
+      if (cb) cb.checked = selectedMessageIds.has(id);
       return;
     }
 
     if (id > lastMessageId) lastMessageId = id;
-    appendChatBubble(m);
+    appendChatBubble(m, renderedDateKeys);
     appendedNew = true;
   });
+
+  syncSelectionCheckboxes();
 
   if (reset || appendedNew || wasNearBottom) {
     box.scrollTop = box.scrollHeight;
@@ -1088,9 +1248,8 @@ function renderChatMessages(messages, reset = false) {
 async function fetchChatMessages(reset = false) {
   if (!groupId) return;
   try {
-    const res = await fetch(`${API_BASE}/groups/${groupId}/messages?afterId=0`, {
+    const res = await apiFetch(`${API_BASE}/groups/${groupId}/messages?afterId=0`, {
       cache: "no-store",
-      headers: authHeaders(),
     });
     if (!res.ok) return;
     const data = await res.json();
@@ -1123,10 +1282,14 @@ document.getElementById("chatEditBtn")?.addEventListener("click", () => {
   if (!msg) return;
   editingMessageId = msg.messageId;
   clearReplyQuote();
-  chatInput.value = msg.content || "";
-  chatInput.focus();
-  chatSendBtn.textContent = "✓";
-  chatSendBtn.title = "Save Edit";
+  if (chatInput) {
+    chatInput.value = msg.content || "";
+    chatInput.focus();
+  }
+  if (chatSendBtn) {
+    chatSendBtn.textContent = "✓";
+    chatSendBtn.title = "Save Edit";
+  }
   clearChatSelection();
 });
 
@@ -1142,9 +1305,8 @@ document.getElementById("chatDeleteBtn")?.addEventListener("click", async () => 
   if (!ok) return;
 
   try {
-    const res = await fetch(`${API_BASE}/groups/${groupId}/messages/bulk-delete`, {
+    const res = await apiFetch(`${API_BASE}/groups/${groupId}/messages/bulk-delete`, {
       method: "POST",
-      headers: authHeaders(),
       body: JSON.stringify({ messageIds: ids }),
     });
     if (!res.ok) return showToast(await res.text().catch(() => "Failed to delete messages."), "error");
@@ -1167,25 +1329,26 @@ document.getElementById("chatDeleteBtn")?.addEventListener("click", async () => 
 
 document.getElementById("chatCloseBtn")?.addEventListener("click", () => {
   editingMessageId = null;
-  chatSendBtn.textContent = "➤";
-  chatSendBtn.title = "Send";
+  if (chatSendBtn) {
+    chatSendBtn.textContent = "➤";
+    chatSendBtn.title = "Send";
+  }
   clearChatSelection();
 });
 
 document.getElementById("chatForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (isLeftGroup) return showToast("You left this group.", "error");
-  const msg = chatInput.value.trim();
+  const msg = chatInput?.value.trim() || "";
   if (!msg) return;
 
   const token = getToken();
-  if (!token) return showToast("Please login to send messages.", "error");
+  if (!token) return;
 
   try {
     if (editingMessageId) {
-      const res = await fetch(`${API_BASE}/groups/${groupId}/messages/${editingMessageId}`, {
+      const res = await apiFetch(`${API_BASE}/groups/${groupId}/messages/${editingMessageId}`, {
         method: "PATCH",
-        headers: authHeaders(),
         body: JSON.stringify({ content: msg }),
       });
       if (!res.ok) return showToast(await res.text().catch(() => "Failed to update message."), "error");
@@ -1194,9 +1357,11 @@ document.getElementById("chatForm")?.addEventListener("submit", async (e) => {
       if (el) el.textContent = msg;
 
       editingMessageId = null;
-      chatSendBtn.textContent = "➤";
-      chatSendBtn.title = "Send";
-      chatInput.value = "";
+      if (chatSendBtn) {
+        chatSendBtn.textContent = "➤";
+        chatSendBtn.title = "Send";
+      }
+      if (chatInput) chatInput.value = "";
       clearChatSelection();
       showToast("Message updated");
     } else {
@@ -1204,14 +1369,13 @@ document.getElementById("chatForm")?.addEventListener("submit", async (e) => {
       if (replyTargetMessage?.messageId) {
         payload.replyToMessageId = replyTargetMessage.messageId;
       }
-      const res = await fetch(`${API_BASE}/groups/${groupId}/messages`, {
+      const res = await apiFetch(`${API_BASE}/groups/${groupId}/messages`, {
         method: "POST",
-        headers: authHeaders(),
         body: JSON.stringify(payload),
       });
       if (!res.ok) return showToast(await res.text().catch(() => "Failed to send message."), "error");
 
-      chatInput.value = "";
+      if (chatInput) chatInput.value = "";
       clearReplyQuote();
       await fetchChatMessages(false);
     }
@@ -1235,10 +1399,9 @@ async function settleGroupCycle() {
   if (btn) btn.disabled = true;
 
   try {
-    const res = await fetch(`${API_BASE}/groups/${groupId}/settle`, {
+    const res = await apiFetch(`${API_BASE}/groups/${groupId}/settle`, {
       method: "POST",
       cache: "no-store",
-      headers: authHeaders(),
     });
     const raw = await res.text();
     if (!res.ok) {
@@ -1277,12 +1440,10 @@ document.getElementById("settleBtn")?.addEventListener("click", settleGroupCycle
 
 async function downloadGroupPdf() {
   const token = getToken();
-  if (!token) return showToast("Please login to download PDF.", "error");
+  if (!token) return;
 
   try {
-    const res = await fetch(`${API_BASE}/groups/${groupId}/report/pdf`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const res = await apiFetch(`${API_BASE}/groups/${groupId}/report/pdf`);
     if (!res.ok) return showToast("Failed to download PDF.", "error");
 
     const blob = await res.blob();
@@ -1309,6 +1470,7 @@ document.getElementById("payPdfBtn")?.addEventListener("click", downloadGroupPdf
 
 window.addEventListener("pageshow", (event) => {
   if (!groupId) return;
+  if (!getToken()) return;
   if (event.persisted || activeTab !== "chat") {
     refreshFinanceData();
   }
@@ -1316,15 +1478,17 @@ window.addEventListener("pageshow", (event) => {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && groupId && !isLeftGroup) {
+    if (!getToken()) return;
     if (activeTab === "chat") fetchChatMessages(false);
     else refreshFinanceData();
   }
 });
 
 if (!groupId) {
-  window.location.href = "dashboard.html";
-} else {
-  setFestifyMode(false);
+  window.location.replace("dashboard.html");
+} else if (getToken()) {
+  const savedMode = sessionStorage.getItem(getFestifyModeKey()) === "on";
+  setFestifyMode(savedMode);
   ensureChatExtras();
   attachLinks();
   loadData().then(() => {

@@ -26,5 +26,9 @@ public interface AuthService {
     MessageResponse verifyRegistrationOtp(String email, String otp);
     
     List<UserResponse> searchUsers(String keyword);
+    
+    UserResponse getProfile(String email);
+    
+    UserResponse updateUsername(String email, String newUsername);
 
 }

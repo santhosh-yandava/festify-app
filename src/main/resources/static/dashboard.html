@@ -19,7 +19,7 @@
 
             <div class="top-actions">
 
-                <span class="guest-badge" id="userStatus">Guest Mode</span>
+                <span class="guest-badge" id="userStatus" title="View profile">Account</span>
 
                 <details class="dots-menu">
 
@@ -27,8 +27,9 @@
 
                     <div class="menu-dropdown">
 
+                        <a href="#" id="profileMenuLink">Profile</a>
                         <a href="create-group.html">New Group</a>
-                        <a href="login.html" id="authLink">Sign In / Sync</a>
+                        <a href="login.html" id="authLink">Sign Out</a>
 
                     </div>
 
@@ -59,12 +60,12 @@
 
             <div class="empty-card">
 
-                <div class="empty-title">No groups yet</div>
+                <div class="empty-title">Loading groups...</div>
 
                 <br />
 
                 <p class="empty-sub">
-                    Tap + to create your first event group and track contributions.
+                    Fetching your event groups.
                 </p>
 
             </div>
@@ -74,6 +75,51 @@
         <!-- Floating + Button -->
         <a href="create-group.html" class="fab-btn" title="Create Group">+</a>
 
+    </div>
+
+    <!-- Profile Modal (Instagram-style ID + Email & Mobile) -->
+    <div id="profileModalBackdrop" class="modal-backdrop hidden">
+        <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+            <div class="profile-modal-head">
+                <div class="profile-avatar" id="profileAvatar">U</div>
+                <div>
+                    <h2 id="profileModalTitle" class="profile-title">Your Profile</h2>
+                    <p class="profile-sub" id="profileHandlePreview">@username</p>
+                </div>
+                <button type="button" id="closeProfileModalBtn" class="modal-close-btn" title="Close">&#10005;</button>
+            </div>
+
+            <div class="profile-field">
+                <label for="profileUsernameInput">Username (ID)</label>
+                <div class="insta-input-wrap">
+                    <span class="at-prefix">@</span>
+                    <input
+                        type="text"
+                        id="profileUsernameInput"
+                        maxlength="30"
+                        placeholder="your_id"
+                        autocomplete="off"
+                    />
+                </div>
+                <small class="field-hint">Lowercase letters, numbers, dot (.) or underscore (_)</small>
+            </div>
+
+            <div class="profile-field">
+                <label>Email</label>
+                <div class="readonly-value" id="profileEmailValue">-</div>
+            </div>
+
+            <div class="profile-field">
+                <label>Mobile Number</label>
+                <div class="readonly-value" id="profileMobileValue">-</div>
+            </div>
+
+            <div id="profileMsg" class="profile-msg hidden"></div>
+
+            <button type="button" id="saveProfileUsernameBtn" class="profile-save-btn">
+                Save Username
+            </button>
+        </div>
     </div>
 
     <script src="dashboard.js"></script>

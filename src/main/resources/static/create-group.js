@@ -1,11 +1,12 @@
-const SEARCH_API_URL = "http://localhost:8080/api/auth/search";
-const CREATE_GROUP_API_URL = "http://localhost:8080/api/groups";
+const SEARCH_API_URL = "/api/auth/search";
+const CREATE_GROUP_API_URL = "/api/groups";
 
 const groupNameInput = document.getElementById("groupName");
 const contactSearch = document.getElementById("contactSearch");
 const contactList = document.getElementById("contactList");
 const selectedCount = document.getElementById("selectedCount");
 const createGroupBtn = document.getElementById("createGroupBtn");
+const groupAlert = document.getElementById("groupAlert");
 
 const TOKEN_KEY = "festify_jwt_token";
 const USER_KEY = "festify_user_data";
@@ -13,6 +14,52 @@ const USER_KEY = "festify_user_data";
 let searchTimer;
 let searchResults = [];
 let selectedUsers = [];
+
+function showAlert(type, message) {
+    if (!groupAlert) return;
+    groupAlert.textContent = message;
+    groupAlert.className = `alert ${type}`;
+    groupAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function clearAlert() {
+    if (!groupAlert) return;
+    groupAlert.textContent = "";
+    groupAlert.className = "alert hidden";
+}
+
+function clearAuthAndRedirect() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem("token");
+    localStorage.removeItem("jwtToken");
+    window.location.replace("login.html");
+}
+
+function isTokenExpired(token) {
+    if (!token) return true;
+    try {
+        const parts = token.split(".");
+        if (parts.length !== 3) return true;
+        const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+        if (!payload.exp) return false;
+        return Date.now() >= payload.exp * 1000 - 10000;
+    } catch {
+        return true;
+    }
+}
+
+function requireToken() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token || isTokenExpired(token)) {
+        clearAuthAndRedirect();
+        return null;
+    }
+    return token;
+}
+
+// Page load auth check
+requireToken();
 
 // Search contacts using username or mobile number
 contactSearch.addEventListener("input", function () {
@@ -33,9 +80,10 @@ contactSearch.addEventListener("input", function () {
 
 // Search users API
 async function searchUsers(searchText) {
-    try {
-        const token = localStorage.getItem(TOKEN_KEY);
+    const token = requireToken();
+    if (!token) return;
 
+    try {
         const response = await fetch(
             SEARCH_API_URL + "?keyword=" + encodeURIComponent(searchText),
             {
@@ -45,6 +93,11 @@ async function searchUsers(searchText) {
                 }
             }
         );
+
+        if (response.status === 401) {
+            clearAuthAndRedirect();
+            return;
+        }
 
         if (!response.ok) {
             throw new Error("Unable to search users.");
@@ -67,7 +120,7 @@ async function searchUsers(searchText) {
     }
 }
 
-// Display contacts
+// Display contacts (username only, no ID or mobile)
 function displayContacts() {
     contactList.innerHTML = "";
 
@@ -97,15 +150,7 @@ function displayContacts() {
         const name = document.createElement("h4");
         name.textContent = user.username;
 
-        const userIdText = document.createElement("p");
-        userIdText.textContent = "ID: " + user.userId;
-
-        const mobile = document.createElement("p");
-        mobile.textContent = "Mobile: " + user.mobile;
-
         details.appendChild(name);
-        details.appendChild(userIdText);
-        details.appendChild(mobile);
 
         contactInfo.appendChild(avatar);
         contactInfo.appendChild(details);
@@ -146,28 +191,27 @@ function toggleUser(user) {
     displayContacts();
 }
 
-// Create Group
+// Create Group (with inline banner instead of browser alert)
 createGroupBtn.addEventListener("click", async function () {
+    clearAlert();
+
     const groupName = groupNameInput.value.trim();
 
     if (groupName === "") {
-        alert("Please enter group name.");
+        showAlert("error", "Please enter group name.");
+        groupNameInput.focus();
         return;
     }
 
-    const token = localStorage.getItem(TOKEN_KEY);
-
-    if (!token) {
-        alert("Please login first.");
-        window.location.href = "login.html";
-        return;
-    }
+    const token = requireToken();
+    if (!token) return;
 
     const memberIds = selectedUsers.map(function (user) {
         return user.userId;
     });
 
     createGroupBtn.disabled = true;
+    createGroupBtn.textContent = "Creating...";
 
     try {
         const response = await fetch(CREATE_GROUP_API_URL, {
@@ -182,17 +226,32 @@ createGroupBtn.addEventListener("click", async function () {
             })
         });
 
+        if (response.status === 401) {
+            clearAuthAndRedirect();
+            return;
+        }
+
         const responseText = await response.text();
 
         if (!response.ok) {
-            throw new Error(responseText || "Group creation failed.");
+            let msg = "Group creation failed.";
+            try {
+                const errJson = JSON.parse(responseText);
+                if (errJson.message) msg = errJson.message;
+            } catch {
+                if (responseText) msg = responseText;
+            }
+            throw new Error(msg);
         }
 
-        alert("Group created successfully!");
-        window.location.href = "dashboard.html";
+        showAlert("success", "Group created successfully! Redirecting...");
+
+        setTimeout(function () {
+            window.location.replace("dashboard.html");
+        }, 700);
     } catch (error) {
-        alert(error.message);
-    } finally {
+        showAlert("error", error.message);
         createGroupBtn.disabled = false;
+        createGroupBtn.textContent = "Create Group";
     }
 });

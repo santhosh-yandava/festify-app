@@ -1,5 +1,6 @@
-const API_BASE = "http://localhost:8080/api";
+const API_BASE = "/api";
 const TOKEN_KEY = "festify_jwt_token";
+const USER_KEY = "festify_user_data";
 
 const params = new URLSearchParams(window.location.search);
 const groupId = params.get("groupId");
@@ -11,14 +12,56 @@ const backBtn = document.querySelector(".back-btn");
 const groupBadge = document.getElementById("groupNameBadge");
 const dateInput = document.getElementById("expenseDate");
 const headingEl = document.querySelector(".hero-text h1");
+const alertEl = document.getElementById("expenseAlert");
+
+function showAlert(type, message) {
+  if (!alertEl) return;
+  alertEl.textContent = message;
+  alertEl.className = `alert ${type}`;
+  alertEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function clearAlert() {
+  if (!alertEl) return;
+  alertEl.textContent = "";
+  alertEl.className = "alert hidden";
+}
+
+function clearAuthAndRedirect() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  localStorage.removeItem("token");
+  localStorage.removeItem("jwtToken");
+  localStorage.removeItem("festify_guest_mode");
+  if (!window.location.pathname.endsWith("/login.html")) {
+    window.location.replace("login.html");
+  }
+}
+
+function isTokenExpired(token) {
+  if (!token) return true;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return true;
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+    if (!payload.exp) return false;
+    return Date.now() >= payload.exp * 1000 - 10000;
+  } catch {
+    return true;
+  }
+}
 
 function getAuthToken() {
-  return (
+  const token =
     localStorage.getItem(TOKEN_KEY) ||
     localStorage.getItem("token") ||
     localStorage.getItem("jwtToken") ||
-    ""
-  );
+    "";
+  if (!token || isTokenExpired(token)) {
+    clearAuthAndRedirect();
+    return "";
+  }
+  return token;
 }
 
 function authHeaders() {
@@ -42,8 +85,8 @@ function setDefaultTodayDate() {
 }
 
 if (!groupId) {
-  window.location.href = "dashboard.html";
-} else {
+  window.location.replace("dashboard.html");
+} else if (getAuthToken()) {
   if (backBtn) backBtn.setAttribute("href", getGroupDetailUrl());
   if (groupBadge) {
     groupBadge.textContent =
@@ -56,8 +99,10 @@ if (!groupId) {
 
     const cached = JSON.parse(sessionStorage.getItem("festify_edit_expense_" + groupId) || "null");
     if (cached && String(cached.expenseId) === String(editId)) {
-      document.getElementById("itemName").value = cached.itemName || "";
-      document.getElementById("amount").value = cached.amount ?? "";
+      const itemEl = document.getElementById("itemName");
+      const amountEl = document.getElementById("amount");
+      if (itemEl) itemEl.value = cached.itemName || "";
+      if (amountEl) amountEl.value = cached.amount ?? "";
       if (dateInput && cached.expenseDate) {
         dateInput.value = String(cached.expenseDate).slice(0, 10);
       }
@@ -67,21 +112,34 @@ if (!groupId) {
   }
 }
 
-form.addEventListener("submit", async (e) => {
+form?.addEventListener("submit", async (e) => {
   e.preventDefault();
+  clearAlert();
 
-  const itemName = document.getElementById("itemName").value.trim();
-  const amount = Number(document.getElementById("amount").value);
+  const itemName = document.getElementById("itemName")?.value.trim() || "";
+  const amount = Number(document.getElementById("amount")?.value);
   const expenseDate = dateInput ? dateInput.value : "";
 
-  if (!itemName) return alert("Please enter expense item name.");
-  if (Number.isNaN(amount) || amount <= 0) {
-    return alert("Please enter a valid expense amount greater than 0.");
+  if (!itemName) {
+    showAlert("error", "Please enter expense item name.");
+    return;
   }
-  if (!expenseDate) return alert("Please select expense date.");
+  if (Number.isNaN(amount) || amount <= 0) {
+    showAlert("error", "Please enter a valid expense amount greater than 0.");
+    return;
+  }
+  if (!expenseDate) {
+    showAlert("error", "Please select expense date.");
+    return;
+  }
 
-  submitBtn.disabled = true;
-  submitBtn.textContent = editId ? "UPDATING..." : "SAVING...";
+  const token = getAuthToken();
+  if (!token) return;
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = editId ? "UPDATING..." : "SAVING...";
+  }
 
   try {
     const url = editId
@@ -95,19 +153,39 @@ form.addEventListener("submit", async (e) => {
       body: JSON.stringify({ itemName, amount, expenseDate }),
     });
 
+    if (res.status === 401) {
+      clearAuthAndRedirect();
+      return;
+    }
+
     if (!res.ok) {
-      const errText = await res.text();
-      alert(errText || "Could not save expense. Only admins can manage expenses.");
-      submitBtn.disabled = false;
-      submitBtn.textContent = editId ? "UPDATE EXPENSE" : "SUBMIT EXPENSE";
+      const errText = await res.text().catch(() => "");
+      let msg = "Could not save expense. Only admins can manage expenses.";
+      try {
+        const parsed = JSON.parse(errText);
+        if (parsed && parsed.message) msg = parsed.message;
+      } catch {
+        if (errText) msg = errText;
+      }
+      showAlert("error", msg);
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = editId ? "UPDATE EXPENSE" : "SUBMIT EXPENSE";
+      }
       return;
     }
 
     sessionStorage.removeItem("festify_edit_expense_" + groupId);
-    window.location.href = getGroupDetailUrl();
+    showAlert("success", editId ? "Expense updated! Redirecting..." : "Expense added! Redirecting...");
+
+    setTimeout(() => {
+      window.location.replace(getGroupDetailUrl());
+    }, 600);
   } catch {
-    alert("Network error while saving expense.");
-    submitBtn.disabled = false;
-    submitBtn.textContent = editId ? "UPDATE EXPENSE" : "SUBMIT EXPENSE";
+    showAlert("error", "Network error while saving expense.");
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = editId ? "UPDATE EXPENSE" : "SUBMIT EXPENSE";
+    }
   }
 });

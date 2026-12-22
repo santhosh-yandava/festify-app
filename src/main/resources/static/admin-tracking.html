@@ -8,6 +8,9 @@
 </head>
 <body>
   <div class="container">
+    <!-- Inline Green / Red Alert Banner -->
+    <div id="trackingAlert" class="alert hidden" role="alert"></div>
+
     <!-- View 1: Admin Tracking Table -->
     <div id="trackingListView">
       <div class="page-head">
@@ -92,6 +95,16 @@
 
     <!-- Bottom Action -->
     <div class="bottom-bar" id="settleFooter">
+      <div id="settleConfirmCard" class="confirm-card hidden">
+        <p class="confirm-text">
+          Settle this cycle, reset active totals to 0, and email the main PDF report to all group members?
+        </p>
+        <div class="confirm-actions">
+          <button type="button" class="confirm-yes-btn" id="confirmSettleBtn">Yes, Settle</button>
+          <button type="button" class="confirm-no-btn" id="cancelSettleBtn">Cancel</button>
+        </div>
+      </div>
+
       <button type="button" class="settle-btn" id="settleReportBtn">
         SETTLE &amp; DOWNLOAD PDF
       </button>

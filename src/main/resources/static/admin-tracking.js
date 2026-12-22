@@ -1,10 +1,11 @@
-const API_BASE = "http://localhost:8080/api";
+const API_BASE = "/api";
 const TOKEN_KEY = "festify_jwt_token";
 const USER_KEY = "festify_user_data";
 
 const params = new URLSearchParams(window.location.search);
 const groupId = params.get("groupId");
 
+const trackingAlert = document.getElementById("trackingAlert");
 const backToGroupBtn = document.getElementById("backToGroupBtn");
 const trackingListView = document.getElementById("trackingListView");
 const adminBreakdownView = document.getElementById("adminBreakdownView");
@@ -14,15 +15,59 @@ const expensesBody = document.getElementById("expensesBody");
 const selectedAdminBadge = document.getElementById("selectedAdminBadge");
 const backToTrackingBtn = document.getElementById("backToTrackingBtn");
 const settleReportBtn = document.getElementById("settleReportBtn");
+const settleConfirmCard = document.getElementById("settleConfirmCard");
+const confirmSettleBtn = document.getElementById("confirmSettleBtn");
+const cancelSettleBtn = document.getElementById("cancelSettleBtn");
 const settleFooter = document.getElementById("settleFooter");
 
+function showAlert(type, message) {
+  if (!trackingAlert) return;
+  trackingAlert.textContent = message;
+  trackingAlert.className = `alert ${type}`;
+  trackingAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function clearAlert() {
+  if (!trackingAlert) return;
+  trackingAlert.textContent = "";
+  trackingAlert.className = "alert hidden";
+}
+
+function clearAuthAndRedirect() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  localStorage.removeItem("token");
+  localStorage.removeItem("jwtToken");
+  localStorage.removeItem("festify_guest_mode");
+  if (!window.location.pathname.endsWith("/login.html")) {
+    window.location.replace("login.html");
+  }
+}
+
+function isTokenExpired(token) {
+  if (!token) return true;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return true;
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+    if (!payload.exp) return false;
+    return Date.now() >= payload.exp * 1000 - 10000;
+  } catch {
+    return true;
+  }
+}
+
 function getToken() {
-  return (
+  const token =
     localStorage.getItem(TOKEN_KEY) ||
     localStorage.getItem("token") ||
     localStorage.getItem("jwtToken") ||
-    ""
-  );
+    "";
+  if (!token || isTokenExpired(token)) {
+    clearAuthAndRedirect();
+    return "";
+  }
+  return token;
 }
 
 function authHeaders() {
@@ -30,6 +75,24 @@ function authHeaders() {
   const token = getToken();
   if (token) headers["Authorization"] = `Bearer ${token}`;
   return headers;
+}
+
+async function apiFetch(url, options = {}) {
+  const token = getToken();
+  if (!token) throw new Error("Session expired");
+
+  const headers = new Headers(options.headers || {});
+  headers.set("Authorization", `Bearer ${token}`);
+  if (options.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const res = await fetch(url, { ...options, headers });
+  if (res.status === 401) {
+    clearAuthAndRedirect();
+    throw new Error("Unauthorized");
+  }
+  return res;
 }
 
 function getCurrentUserId() {
@@ -70,8 +133,8 @@ function escapeHtml(text) {
 async function loadAdminTrackingList() {
   adminTrackingBody.innerHTML = `<tr><td colspan="4" class="empty-cell">Loading admins...</td></tr>`;
   try {
-    const res = await fetch(`${API_BASE}/groups/${groupId}/admin-tracking`, {
-      headers: authHeaders(),
+    const res = await apiFetch(`${API_BASE}/groups/${groupId}/admin-tracking`, {
+      cache: "no-store",
     });
     if (!res.ok) {
       adminTrackingBody.innerHTML = `<tr><td colspan="4" class="empty-cell">Unable to load admin tracking data.</td></tr>`;
@@ -102,11 +165,14 @@ async function loadAdminTrackingList() {
       adminTrackingBody.appendChild(tr);
     });
   } catch (err) {
+    if (err.message === "Unauthorized" || err.message === "Session expired") return;
     adminTrackingBody.innerHTML = `<tr><td colspan="4" class="empty-cell">Network error.</td></tr>`;
   }
 }
 
 async function openAdminBreakdown(adminUserId, adminUsername) {
+  clearAlert();
+  settleConfirmCard?.classList.add("hidden");
   trackingListView.classList.add("hidden");
   settleFooter.classList.add("hidden");
   adminBreakdownView.classList.remove("hidden");
@@ -116,8 +182,8 @@ async function openAdminBreakdown(adminUserId, adminUsername) {
   expensesBody.innerHTML = `<tr><td colspan="4" class="empty-cell">Loading...</td></tr>`;
 
   try {
-    const res = await fetch(`${API_BASE}/groups/${groupId}/admin-tracking/${adminUserId}`, {
-      headers: authHeaders(),
+    const res = await apiFetch(`${API_BASE}/groups/${groupId}/admin-tracking/${adminUserId}`, {
+      cache: "no-store",
     });
     if (!res.ok) {
       contributionsBody.innerHTML = `<tr><td colspan="5" class="empty-cell">Failed to load.</td></tr>`;
@@ -168,15 +234,15 @@ async function openAdminBreakdown(adminUserId, adminUsername) {
         .join("");
     }
   } catch (err) {
+    if (err.message === "Unauthorized" || err.message === "Session expired") return;
     contributionsBody.innerHTML = `<tr><td colspan="5" class="empty-cell">Network error.</td></tr>`;
     expensesBody.innerHTML = `<tr><td colspan="4" class="empty-cell">Network error.</td></tr>`;
   }
 }
 
 async function downloadPdfReport() {
-  const res = await fetch(`${API_BASE}/groups/${groupId}/report/pdf`, {
+  const res = await apiFetch(`${API_BASE}/groups/${groupId}/report/pdf`, {
     method: "GET",
-    headers: { Authorization: `Bearer ${getToken()}` },
   });
   if (!res.ok) {
     throw new Error("Failed to download PDF report.");
@@ -198,32 +264,46 @@ backToTrackingBtn.addEventListener("click", () => {
   settleFooter.classList.remove("hidden");
 });
 
-settleReportBtn.addEventListener("click", async () => {
-  const ok = confirm(
-    "Settle this cycle, reset active totals to 0, and email the main PDF report to all group members?"
-  );
-  if (!ok) return;
+settleReportBtn.addEventListener("click", () => {
+  clearAlert();
+  settleConfirmCard?.classList.remove("hidden");
+});
 
+cancelSettleBtn?.addEventListener("click", () => {
+  settleConfirmCard?.classList.add("hidden");
+});
+
+confirmSettleBtn?.addEventListener("click", async () => {
+  clearAlert();
+  settleConfirmCard?.classList.add("hidden");
   settleReportBtn.disabled = true;
   const oldText = settleReportBtn.textContent;
   settleReportBtn.textContent = "SETTLING...";
 
   try {
-    const settleRes = await fetch(`${API_BASE}/groups/${groupId}/settle`, {
+    const settleRes = await apiFetch(`${API_BASE}/groups/${groupId}/settle`, {
       method: "POST",
-      headers: authHeaders(),
+      cache: "no-store",
     });
     if (!settleRes.ok) {
-      const msg = await settleRes.text().catch(() => "Failed to settle group.");
-      alert(msg);
+      const raw = await settleRes.text().catch(() => "");
+      let msg = "Failed to settle group.";
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.message) msg = parsed.message;
+      } catch {
+        if (raw) msg = raw;
+      }
+      showAlert("error", msg);
       return;
     }
 
     await downloadPdfReport().catch(() => {});
-    alert("Settled! Active totals reset to 0 and main PDF emailed to members.");
+    showAlert("success", "Settled! Active totals reset to 0 and main PDF emailed to members.");
     await loadAdminTrackingList();
   } catch (err) {
-    alert(err.message || "Error during settlement.");
+    if (err.message === "Unauthorized" || err.message === "Session expired") return;
+    showAlert("error", err.message || "Error during settlement.");
   } finally {
     settleReportBtn.disabled = false;
     settleReportBtn.textContent = oldText;
@@ -231,8 +311,8 @@ settleReportBtn.addEventListener("click", async () => {
 });
 
 if (!groupId) {
-  window.location.href = "dashboard.html";
-} else {
+  window.location.replace("dashboard.html");
+} else if (getToken()) {
   if (backToGroupBtn) {
     backToGroupBtn.href = `group-detail.html?groupId=${encodeURIComponent(groupId)}`;
   }

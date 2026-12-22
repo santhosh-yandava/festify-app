@@ -295,18 +295,18 @@ body[data-festify-mode="off"] .action-card {
   cursor: pointer;
 }
 
-/* Tables (Funds & Expense) — ONLY rows scroll, headers sticky */
+/* Tables (Funds & Expense) — ONLY rows scroll, headers sticky, same layout for Admin & Member */
 #section-funds,
 #section-expense {
-  padding-bottom: 84px;
+  padding-bottom: 12px;
 }
 
 #section-funds .table-card,
 #section-expense .table-card {
-  height: calc(100dvh - 385px);
-  min-height: 220px;
-  max-height: 460px;
+  flex: 1;
+  min-height: 0;
   overflow: auto;
+  margin: 0;
 }
 
 .table-card {
@@ -353,29 +353,22 @@ body[data-festify-mode="off"] .action-card {
   background: var(--soft);
 }
 
-/* Fixed Bottom Bar (+ & Total Card) */
+/* Bottom Bar (+ & Total Card) — stays cleanly below table with no extra gap */
 .bottom-bar {
-  position: fixed;
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
-  width: calc(100% - 28px);
-  max-width: 652px;
+  flex-shrink: 0;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin: 0;
+  padding: 0;
   z-index: 40;
-  pointer-events: none;
-}
-
-.bottom-bar > * {
-  pointer-events: auto;
 }
 
 .fab-btn {
-  width: 54px;
-  height: 54px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   background: var(--primary);
   color: #FFFFFF;
@@ -384,7 +377,7 @@ body[data-festify-mode="off"] .action-card {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 22px rgba(59, 40, 109, 0.28);
+  box-shadow: 0 8px 18px rgba(59, 40, 109, 0.28);
   flex-shrink: 0;
 }
 
@@ -397,7 +390,7 @@ body[data-festify-mode="off"] .action-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  box-shadow: 0 10px 22px rgba(59, 40, 109, 0.14);
+  box-shadow: 0 6px 18px rgba(59, 40, 109, 0.08);
 }
 
 .total-label {
@@ -443,6 +436,17 @@ body[data-festify-mode="off"] .action-card {
   margin: auto 0;
 }
 
+.chat-date-divider {
+  align-self: center;
+  background: rgba(59, 40, 109, 0.12);
+  color: var(--primary-dark);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin: 8px 0 4px;
+}
+
 .chat-system-msg {
   align-self: center;
   background: rgba(59, 40, 109, 0.1);
@@ -452,6 +456,34 @@ body[data-festify-mode="off"] .action-card {
   padding: 5px 12px;
   border-radius: 999px;
   margin: 4px 0;
+}
+
+.chat-msg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.chat-msg-row.mine {
+  justify-content: flex-end;
+}
+
+.chat-msg-row.other {
+  justify-content: flex-start;
+}
+
+.chat-select-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
+  display: none;
+}
+
+body.chat-selecting .chat-select-checkbox {
+  display: inline-block;
 }
 
 .chat-msg {

@@ -1,36 +1,99 @@
-const MY_GROUPS_API_URL = "http://localhost:8080/api/groups/my-groups";
-const GROUPS_API_BASE = "http://localhost:8080/api/groups";
+const MY_GROUPS_API_URL = "/api/groups/my-groups";
+const GROUPS_API_BASE = "/api/groups";
+const PROFILE_API_URL = "/api/auth/me";
+const USERNAME_API_URL = "/api/auth/me/username";
 
 const TOKEN_KEY = "festify_jwt_token";
 const USER_KEY = "festify_user_data";
-const GUEST_KEY = "festify_guest_mode";
 
 const groupList = document.getElementById("groupList");
 const searchInput = document.getElementById("searchInput");
 const userStatus = document.getElementById("userStatus");
 const authLink = document.getElementById("authLink");
 
+const profileMenuLink = document.getElementById("profileMenuLink");
+const profileModalBackdrop = document.getElementById("profileModalBackdrop");
+const closeProfileModalBtn = document.getElementById("closeProfileModalBtn");
+const profileAvatar = document.getElementById("profileAvatar");
+const profileHandlePreview = document.getElementById("profileHandlePreview");
+const profileUsernameInput = document.getElementById("profileUsernameInput");
+const profileEmailValue = document.getElementById("profileEmailValue");
+const profileMobileValue = document.getElementById("profileMobileValue");
+const profileMsg = document.getElementById("profileMsg");
+const saveProfileUsernameBtn = document.getElementById("saveProfileUsernameBtn");
+
 let allGroups = [];
 let selectedLongPressGroup = null;
+let pendingDeleteGroup = null;
 let longPressBar = null;
+let dashboardAlert = null;
+let alertTimer = null;
 
-const token = localStorage.getItem(TOKEN_KEY);
-const userData = JSON.parse(localStorage.getItem(USER_KEY) || "null");
+function ensureDashboardAlert() {
+    if (dashboardAlert || !groupList || !groupList.parentElement) return;
+    dashboardAlert = document.createElement("div");
+    dashboardAlert.id = "dashboardAlert";
+    dashboardAlert.className = "alert hidden";
+    dashboardAlert.setAttribute("role", "alert");
+    groupList.parentElement.insertBefore(dashboardAlert, groupList);
+}
+
+function showDashboardAlert(type, message) {
+    ensureDashboardAlert();
+    dashboardAlert.textContent = message;
+    dashboardAlert.className = `alert ${type}`;
+    clearTimeout(alertTimer);
+    alertTimer = setTimeout(() => {
+        dashboardAlert.className = "alert hidden";
+    }, 3500);
+}
+
+function clearAuthAndRedirect() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem("festify_guest_mode");
+    if (!window.location.pathname.endsWith("/login.html")) {
+        window.location.replace("login.html");
+    }
+}
+
+function isTokenExpired(token) {
+    if (!token) return true;
+    try {
+        const parts = token.split(".");
+        if (parts.length !== 3) return true;
+        const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+        if (!payload.exp) return false;
+        return Date.now() >= payload.exp * 1000 - 10000;
+    } catch {
+        return true;
+    }
+}
+
+function requireToken() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token || isTokenExpired(token)) {
+        clearAuthAndRedirect();
+        return null;
+    }
+    return token;
+}
 
 document.addEventListener("DOMContentLoaded", function () {
+    const token = requireToken();
+    if (!token) return;
+
+    ensureDashboardAlert();
     createLongPressBar();
-    if (token) {
+
+    const userData = JSON.parse(localStorage.getItem(USER_KEY) || "null");
+    if (userStatus) {
         userStatus.textContent = (userData && userData.username) ? userData.username : "Account";
-        authLink.textContent = "Sign Out";
-        loadGroups();
-    } else {
-        userStatus.textContent = "Guest Mode";
-        authLink.textContent = "Sign In / Sync";
-        showEmptyState(
-            "No groups yet",
-            "Sign in to view and manage your groups."
-        );
     }
+    if (authLink) {
+        authLink.textContent = "Sign Out";
+    }
+    loadGroups();
 });
 
 function createLongPressBar() {
@@ -43,6 +106,7 @@ function createLongPressBar() {
     longPressBar.style.justifyContent = "space-between";
     longPressBar.style.gap = "10px";
     longPressBar.style.padding = "10px 14px";
+    longPressBar.style.marginTop = "10px";
     longPressBar.style.marginBottom = "10px";
     longPressBar.style.borderRadius = "12px";
     longPressBar.style.background = "#F3F0FF";
@@ -57,9 +121,11 @@ function createLongPressBar() {
     const actions = document.createElement("div");
     actions.style.display = "flex";
     actions.style.gap = "8px";
+    actions.style.flexShrink = "0";
 
     const delBtn = document.createElement("button");
     delBtn.type = "button";
+    delBtn.id = "longPressDeleteBtn";
     delBtn.textContent = "Delete";
     delBtn.style.padding = "6px 12px";
     delBtn.style.border = "none";
@@ -82,9 +148,22 @@ function createLongPressBar() {
 
     delBtn.addEventListener("click", function () {
         if (!selectedLongPressGroup) return;
-        const target = selectedLongPressGroup;
+
+        if (!pendingDeleteGroup || String(pendingDeleteGroup.id) !== String(selectedLongPressGroup.id)) {
+            pendingDeleteGroup = { ...selectedLongPressGroup };
+            const lbl = document.getElementById("longPressLabel");
+            if (lbl) {
+                lbl.textContent = pendingDeleteGroup.isLeft
+                    ? `Confirm remove "${pendingDeleteGroup.name}"?`
+                    : `Confirm hide "${pendingDeleteGroup.name}"?`;
+            }
+            delBtn.textContent = "Confirm";
+            return;
+        }
+
+        const target = pendingDeleteGroup;
         hideLongPressBar();
-        handleDashboardDelete(target.id, target.name, target.isLeft);
+        executeDashboardDelete(target.id, target.isLeft);
     });
 
     cancelBtn.addEventListener("click", hideLongPressBar);
@@ -103,6 +182,10 @@ function showLongPressBar(item, cardEl) {
         el.style.outline = "";
     });
     selectedLongPressGroup = item;
+    pendingDeleteGroup = null;
+    const delBtn = document.getElementById("longPressDeleteBtn");
+    if (delBtn) delBtn.textContent = "Delete";
+
     if (cardEl) {
         cardEl.classList.add("long-pressed");
         cardEl.style.outline = "2px solid #3B286D";
@@ -118,6 +201,9 @@ function showLongPressBar(item, cardEl) {
 
 function hideLongPressBar() {
     selectedLongPressGroup = null;
+    pendingDeleteGroup = null;
+    const delBtn = document.getElementById("longPressDeleteBtn");
+    if (delBtn) delBtn.textContent = "Delete";
     document.querySelectorAll(".group-card.long-pressed").forEach((el) => {
         el.classList.remove("long-pressed");
         el.style.outline = "";
@@ -126,6 +212,9 @@ function hideLongPressBar() {
 }
 
 async function loadGroups() {
+    const token = requireToken();
+    if (!token) return;
+
     try {
         const response = await fetch(MY_GROUPS_API_URL, {
             method: "GET",
@@ -135,8 +224,12 @@ async function loadGroups() {
             }
         });
 
-        const responseText = await response.text();
+        if (response.status === 401) {
+            clearAuthAndRedirect();
+            return;
+        }
 
+        const responseText = await response.text();
         if (!response.ok) {
             throw new Error(responseText || "Unable to load groups.");
         }
@@ -158,12 +251,9 @@ function clearGroupSessionCache(groupId) {
     sessionStorage.removeItem("festify_edit_expense_" + groupId);
 }
 
-async function handleDashboardDelete(groupId, groupName, isLeft) {
-    const confirmMsg = isLeft
-        ? `Remove "${groupName}" from your account?`
-        : `Delete "${groupName}" from your dashboard? New messages will bring it back.`;
-
-    if (!confirm(confirmMsg)) return;
+async function executeDashboardDelete(groupId, isLeft) {
+    const token = requireToken();
+    if (!token) return;
 
     try {
         const response = await fetch(`${GROUPS_API_BASE}/${encodeURIComponent(groupId)}/dashboard-delete`, {
@@ -173,6 +263,11 @@ async function handleDashboardDelete(groupId, groupName, isLeft) {
                 "Authorization": "Bearer " + token
             }
         });
+
+        if (response.status === 401) {
+            clearAuthAndRedirect();
+            return;
+        }
 
         const raw = await response.text();
         if (!response.ok) {
@@ -194,11 +289,52 @@ async function handleDashboardDelete(groupId, groupName, isLeft) {
             const parsed = JSON.parse(raw);
             if (parsed && parsed.message) message = parsed.message;
         } catch {}
-        alert(message);
+        showDashboardAlert("success", message);
     } catch (error) {
         console.error("Dashboard Delete Error:", error);
-        alert(error.message || "Network error.");
+        showDashboardAlert("error", error.message || "Network error.");
     }
+}
+
+function hasUnreadSms(group, id) {
+    if (group.hasUnreadMessages === true || group.unread === true) return true;
+
+    const rawCount = Number(
+        group.unreadCount ??
+        group.unreadMessagesCount ??
+        group.unreadSmsCount ??
+        0
+    );
+    if (!Number.isNaN(rawCount) && rawCount > 0) return true;
+
+    const lastMsgId = Number(group.lastMessageId ?? group.latestMessageId ?? 0);
+    const seenMsgId = Number(localStorage.getItem("festify_seen_msg_" + id) || 0);
+    return lastMsgId > 0 && lastMsgId > seenMsgId;
+}
+
+function getGroupSortScore(group) {
+    const timeRaw =
+        group.lastMessageAt ||
+        group.latestMessageAt ||
+        group.lastActivityAt ||
+        group.updatedAt ||
+        group.createdAt;
+    const timeMs = timeRaw ? Date.parse(String(timeRaw).replace(" ", "T")) : 0;
+    const msgId = Number(group.lastMessageId ?? group.latestMessageId ?? 0);
+    return {
+        timeMs: Number.isNaN(timeMs) ? 0 : timeMs,
+        msgId: Number.isNaN(msgId) ? 0 : msgId,
+    };
+}
+
+function sortGroupsByLatest(groups) {
+    return [...groups].sort((a, b) => {
+        const sa = getGroupSortScore(a);
+        const sb = getGroupSortScore(b);
+        if (sb.timeMs !== sa.timeMs) return sb.timeMs - sa.timeMs;
+        if (sb.msgId !== sa.msgId) return sb.msgId - sa.msgId;
+        return Number(b.groupId ?? b.id ?? 0) - Number(a.groupId ?? a.id ?? 0);
+    });
 }
 
 function attachLongPress(cardEl, item) {
@@ -236,10 +372,14 @@ function attachLongPress(cardEl, item) {
         }
         sessionStorage.setItem("festify_group_role_" + item.id, item.role);
         sessionStorage.setItem("festify_group_name_" + item.id, item.name);
+        if (item.lastMessageId > 0) {
+            localStorage.setItem("festify_seen_msg_" + item.id, String(item.lastMessageId));
+        }
     });
 }
 
 function displayGroups(groups) {
+    if (!groupList) return;
     groupList.innerHTML = "";
     hideLongPressBar();
 
@@ -251,13 +391,17 @@ function displayGroups(groups) {
         return;
     }
 
-    groups.forEach(function (group) {
+    const orderedGroups = sortGroupsByLatest(groups);
+
+    orderedGroups.forEach(function (group) {
         const id = group.groupId ?? group.id;
         if (!id) return;
 
         const role = String(group.role || group.currentUserRole || group.memberRole || "MEMBER").toUpperCase();
         const isLeft = role === "LEFT";
         const groupName = group.groupName || group.name || "Untitled Group";
+        const unread = !isLeft && hasUnreadSms(group, id);
+        const lastMessageId = Number(group.lastMessageId ?? group.latestMessageId ?? 0);
 
         const groupCard = document.createElement("a");
         groupCard.className = "group-card";
@@ -274,22 +418,33 @@ function displayGroups(groups) {
         name.className = "group-name";
         name.textContent = groupName;
 
-        const sub = document.createElement("div");
-        sub.className = "group-sub";
-        sub.textContent = isLeft ? "Left group (Read-only)" : "Role: " + role;
-
         info.appendChild(name);
-        info.appendChild(sub);
+
+        if (isLeft) {
+            const sub = document.createElement("div");
+            sub.className = "group-sub";
+            sub.textContent = "Left group (Read-only)";
+            info.appendChild(sub);
+        }
 
         groupCard.appendChild(avatar);
         groupCard.appendChild(info);
 
-        attachLongPress(groupCard, { id, name: groupName, role, isLeft });
+        if (unread) {
+            const dot = document.createElement("span");
+            dot.className = "unread-dot";
+            dot.title = "Unread messages";
+            dot.style.marginLeft = "auto";
+            groupCard.appendChild(dot);
+        }
+
+        attachLongPress(groupCard, { id, name: groupName, role, isLeft, lastMessageId });
         groupList.appendChild(groupCard);
     });
 }
 
 function showEmptyState(title, message) {
+    if (!groupList) return;
     groupList.innerHTML = "";
 
     const emptyCard = document.createElement("div");
@@ -309,7 +464,7 @@ function showEmptyState(title, message) {
     groupList.appendChild(emptyCard);
 }
 
-searchInput.addEventListener("input", function () {
+searchInput?.addEventListener("input", function () {
     const searchText = searchInput.value.trim().toLowerCase();
 
     const filteredGroups = allGroups.filter(function (group) {
@@ -320,12 +475,126 @@ searchInput.addEventListener("input", function () {
     displayGroups(filteredGroups);
 });
 
-authLink.addEventListener("click", function (event) {
-    if (token) {
-        event.preventDefault();
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(USER_KEY);
-        localStorage.removeItem(GUEST_KEY);
-        window.location.href = "login.html";
+authLink?.addEventListener("click", function (event) {
+    event.preventDefault();
+    clearAuthAndRedirect();
+});
+
+/* Profile Modal */
+function showProfileMsg(type, text) {
+    if (!profileMsg) return;
+    profileMsg.textContent = text;
+    profileMsg.className = `profile-msg ${type}`;
+}
+
+function fillProfileUI(user) {
+    const uname = (user?.username || "user").trim();
+    if (profileAvatar) profileAvatar.textContent = uname.charAt(0).toUpperCase();
+    if (profileHandlePreview) profileHandlePreview.textContent = `@${uname}`;
+    if (profileUsernameInput) profileUsernameInput.value = uname;
+    if (profileEmailValue) profileEmailValue.textContent = user?.email || "-";
+    if (profileMobileValue) profileMobileValue.textContent = user?.mobile || "-";
+    if (userStatus) userStatus.textContent = uname;
+}
+
+async function openProfileModal() {
+    const token = requireToken();
+    if (!token) return;
+
+    if (profileMsg) profileMsg.className = "profile-msg hidden";
+    profileModalBackdrop?.classList.remove("hidden");
+
+    const cached = JSON.parse(localStorage.getItem(USER_KEY) || "null");
+    if (cached) fillProfileUI(cached);
+
+    try {
+        const res = await fetch(PROFILE_API_URL, {
+            cache: "no-store",
+            headers: { "Authorization": "Bearer " + token }
+        });
+        if (res.status === 401) {
+            clearAuthAndRedirect();
+            return;
+        }
+        if (res.ok) {
+            const data = await res.json();
+            localStorage.setItem(USER_KEY, JSON.stringify(data));
+            fillProfileUI(data);
+        }
+    } catch {}
+}
+
+function closeProfileModal() {
+    profileModalBackdrop?.classList.add("hidden");
+}
+
+profileMenuLink?.addEventListener("click", (e) => {
+    e.preventDefault();
+    profileMenuLink.closest("details")?.removeAttribute("open");
+    openProfileModal();
+});
+
+userStatus?.addEventListener("click", openProfileModal);
+closeProfileModalBtn?.addEventListener("click", closeProfileModal);
+
+profileModalBackdrop?.addEventListener("click", (e) => {
+    if (e.target === profileModalBackdrop) closeProfileModal();
+});
+
+profileUsernameInput?.addEventListener("input", () => {
+    const cleaned = profileUsernameInput.value.toLowerCase().replace(/[^a-z0-9._]/g, "");
+    if (profileUsernameInput.value !== cleaned) {
+        profileUsernameInput.value = cleaned;
+    }
+    if (profileHandlePreview) {
+        profileHandlePreview.textContent = cleaned ? `@${cleaned}` : "@username";
+    }
+});
+
+saveProfileUsernameBtn?.addEventListener("click", async () => {
+    const token = requireToken();
+    if (!token) return;
+
+    const newUsername = (profileUsernameInput?.value || "").trim().toLowerCase();
+    if (!/^[a-z0-9._]{3,30}$/.test(newUsername)) {
+        showProfileMsg("error", "Use 3-30 chars: lowercase letters, numbers, . or _");
+        return;
+    }
+
+    if (saveProfileUsernameBtn) {
+        saveProfileUsernameBtn.disabled = true;
+        saveProfileUsernameBtn.textContent = "Saving...";
+    }
+
+    try {
+        const res = await fetch(USERNAME_API_URL, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({ username: newUsername })
+        });
+        if (res.status === 401) {
+            clearAuthAndRedirect();
+            return;
+        }
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            showProfileMsg("error", data.message || "Could not update username.");
+            return;
+        }
+
+        localStorage.setItem(USER_KEY, JSON.stringify(data));
+        fillProfileUI(data);
+        showProfileMsg("success", "Username updated successfully!");
+    } catch {
+        showProfileMsg("error", "Network error while saving username.");
+    } finally {
+        if (saveProfileUsernameBtn) {
+            saveProfileUsernameBtn.disabled = false;
+            saveProfileUsernameBtn.textContent = "Save Username";
+        }
     }
 });

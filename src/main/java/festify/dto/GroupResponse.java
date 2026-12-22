@@ -10,6 +10,9 @@ public class GroupResponse {
     private Long createdByUserId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private Long lastMessageId;
+    private LocalDateTime lastMessageAt;
+    private boolean hasUnreadMessages;
 
     public GroupResponse() {
     }
@@ -23,6 +26,21 @@ public class GroupResponse {
         this.createdByUserId = createdByUserId;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
+    }
+
+    public GroupResponse(Long groupId, String groupName, String role,
+                         Long createdByUserId, LocalDateTime createdAt,
+                         LocalDateTime updatedAt, Long lastMessageId,
+                         LocalDateTime lastMessageAt, boolean hasUnreadMessages) {
+        this.groupId = groupId;
+        this.groupName = groupName;
+        this.role = role;
+        this.createdByUserId = createdByUserId;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+        this.lastMessageId = lastMessageId;
+        this.lastMessageAt = lastMessageAt;
+        this.hasUnreadMessages = hasUnreadMessages;
     }
 
     public Long getGroupId() {
@@ -71,5 +89,29 @@ public class GroupResponse {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public Long getLastMessageId() {
+        return lastMessageId;
+    }
+
+    public void setLastMessageId(Long lastMessageId) {
+        this.lastMessageId = lastMessageId;
+    }
+
+    public LocalDateTime getLastMessageAt() {
+        return lastMessageAt;
+    }
+
+    public void setLastMessageAt(LocalDateTime lastMessageAt) {
+        this.lastMessageAt = lastMessageAt;
+    }
+
+    public boolean isHasUnreadMessages() {
+        return hasUnreadMessages;
+    }
+
+    public void setHasUnreadMessages(boolean hasUnreadMessages) {
+        this.hasUnreadMessages = hasUnreadMessages;
     }
 }

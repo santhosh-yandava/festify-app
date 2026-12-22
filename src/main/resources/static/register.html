@@ -19,9 +19,7 @@
       <div id="formAlert" class="alert hidden" role="alert"></div>
 
       <label for="username">Username</label><br />
-<input id="username" type="text"
-       placeholder="Enter your username"
-       required /><br />
+      <input id="username" type="text" placeholder="Enter your username" required /><br />
 
       <label for="email">Email</label><br />
       <div class="email-verify-row">
@@ -35,7 +33,9 @@
         <div class="email-verify-row">
           <input id="emailOtp" type="text" maxlength="6" placeholder="Enter 6-digit OTP" />
           <button type="button" id="confirmOtpBtn" class="btn-verify">Confirm OTP</button>
-        </div><br />
+        </div>
+        <p class="spam-note">If you don't see the OTP, please check your <strong>Spam / Junk</strong> folder.</p>
+        <br />
       </div>
 
       <!-- Remaining Fields (Hidden until Email is Verified) -->
@@ -43,23 +43,17 @@
         <label for="mobile">Mobile Number</label><br />
         <input id="mobile" type="tel" placeholder="Enter your mobile number" pattern="[0-9]{10}" maxlength="10" required /><br />
 
-       <label for="pass">Password</label><br />
-<div class="password-wrapper">
-    <input id="pass" type="password"
-           placeholder="Create password"
-           minlength="6" required />
-    <button type="button" class="toggle-password"
-            data-target="pass">👁️</button>
-</div><br />
+        <label for="pass">Password</label><br />
+        <div class="password-wrapper">
+          <input id="pass" type="password" placeholder="Create password" minlength="6" required />
+          <button type="button" class="toggle-password" data-target="pass">👁️</button>
+        </div><br />
 
-<label for="cpass">Confirm Password</label><br />
-<div class="password-wrapper">
-    <input id="cpass" type="password"
-           placeholder="Confirm password"
-           minlength="6" required />
-    <button type="button" class="toggle-password"
-            data-target="cpass">👁️</button>
-</div><br />
+        <label for="cpass">Confirm Password</label><br />
+        <div class="password-wrapper">
+          <input id="cpass" type="password" placeholder="Confirm password" minlength="6" required />
+          <button type="button" class="toggle-password" data-target="cpass">👁️</button>
+        </div><br />
 
         <button type="submit" id="submitBtn" class="btn-main">Sign Up</button><br />
       </div>

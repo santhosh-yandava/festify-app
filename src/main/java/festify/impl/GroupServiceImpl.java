@@ -120,11 +120,61 @@ public class GroupServiceImpl implements GroupService {
     @Transactional(readOnly = true)
     public List<GroupResponse> getMyGroups(String userEmail) {
         User user = findUserByEmail(userEmail);
-        return groupMemberRepository.findByUser_IdOrderByJoinedAtDesc(user.getId())
+        Long userId = user.getId();
+
+        return groupMemberRepository.findByUser_IdOrderByJoinedAtDesc(userId)
                 .stream()
                 .filter(m -> !m.isHiddenForUser())
-                .map(m -> mapToResponse(m.getGroup(), m.isActive() ? m.getRole() : null))
+                .map(m -> buildGroupResponseWithChatMeta(m, userId))
+                .sorted((a, b) -> {
+                    LocalDateTime timeA = a.getLastMessageAt() != null ? a.getLastMessageAt() : a.getUpdatedAt();
+                    LocalDateTime timeB = b.getLastMessageAt() != null ? b.getLastMessageAt() : b.getUpdatedAt();
+
+                    if (timeA != null && timeB != null) {
+                        int cmp = timeB.compareTo(timeA);
+                        if (cmp != 0) return cmp;
+                    } else if (timeB != null) {
+                        return 1;
+                    } else if (timeA != null) {
+                        return -1;
+                    }
+
+                    Long msgA = a.getLastMessageId() != null ? a.getLastMessageId() : 0L;
+                    Long msgB = b.getLastMessageId() != null ? b.getLastMessageId() : 0L;
+                    int msgCmp = msgB.compareTo(msgA);
+                    if (msgCmp != 0) return msgCmp;
+
+                    return Long.compare(
+                            b.getGroupId() != null ? b.getGroupId() : 0L,
+                            a.getGroupId() != null ? a.getGroupId() : 0L
+                    );
+                })
                 .collect(Collectors.toList());
+    }
+
+    private GroupResponse buildGroupResponseWithChatMeta(GroupMember membership, Long userId) {
+        Group group = membership.getGroup();
+        GroupResponse response = mapToResponse(group, membership.isActive() ? membership.getRole() : null);
+
+        groupChatMessageRepository.findTopByGroupIdOrderByMessageIdDesc(group.getGroupId())
+                .ifPresentOrElse(latest -> {
+                    response.setLastMessageId(latest.getMessageId());
+                    response.setLastMessageAt(latest.getCreatedAt());
+
+                    Long lastReadId = membership.getLastReadMessageId() != null
+                            ? membership.getLastReadMessageId()
+                            : 0L;
+
+                    boolean isOtherSender = latest.getSenderId() == null || !latest.getSenderId().equals(userId);
+                    boolean unread = membership.isActive()
+                            && isOtherSender
+                            && latest.getMessageId() != null
+                            && latest.getMessageId() > lastReadId;
+
+                    response.setHasUnreadMessages(unread);
+                }, () -> response.setHasUnreadMessages(false));
+
+        return response;
     }
 
     @Override
@@ -550,6 +600,7 @@ public class GroupServiceImpl implements GroupService {
                 m.getJoinedAt()
         );
     }
+
     @Override
     @Transactional
     public String deleteGroupFromDashboard(Long groupId, String userEmail) {

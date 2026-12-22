@@ -34,6 +34,9 @@
       </div>
     </header>
 
+    <!-- Inline Green / Red Alert Banner -->
+    <div id="membersAlert" class="alert hidden" role="alert"></div>
+
     <!-- Admin-Only Add Members Section -->
     <section class="card-section admin-only" id="addMembersCard">
       <div class="section-head">
@@ -57,6 +60,14 @@
         <span class="count-pill" id="participantsCount">0</span>
       </div>
       <p class="hint-text admin-only">Long-press (or right-click) a member to change role or remove.</p>
+
+      <div id="removeMemberConfirmBox" class="inline-confirm-box hidden">
+        <p id="removeMemberConfirmText" class="inline-confirm-text"></p>
+        <div class="inline-confirm-actions">
+          <button type="button" id="confirmRemoveMemberBtn" class="confirm-danger-btn">Remove</button>
+          <button type="button" id="cancelRemoveMemberBtn" class="confirm-cancel-btn">Cancel</button>
+        </div>
+      </div>
 
       <ul class="members-list" id="membersList">
         <li class="member-row">
@@ -82,6 +93,14 @@
         <span class="exit-icon">&#10162;</span>
         <span>Exit group</span>
       </button>
+
+      <div id="exitGroupConfirmBox" class="inline-confirm-box hidden">
+        <p id="exitGroupConfirmText" class="inline-confirm-text"></p>
+        <div class="inline-confirm-actions">
+          <button type="button" id="confirmExitGroupBtn" class="confirm-danger-btn">Yes, Exit</button>
+          <button type="button" id="cancelExitGroupBtn" class="confirm-cancel-btn">Cancel</button>
+        </div>
+      </div>
     </section>
   </div>
 
