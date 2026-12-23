@@ -8,6 +8,7 @@ import java.util.Optional;
 
 public interface GroupChatMessageRepository extends JpaRepository<GroupChatMessage, Long> {
     List<GroupChatMessage> findByGroupIdOrderByMessageIdAsc(Long groupId);
+    List<GroupChatMessage> findByGroupIdOrderByMessageIdDesc(Long groupId);
     List<GroupChatMessage> findByGroupIdAndMessageIdGreaterThanOrderByMessageIdAsc(Long groupId, Long afterId);
     List<GroupChatMessage> findByGroupIdAndCreatedAtAfterOrderByMessageIdAsc(Long groupId, LocalDateTime afterTime);
     List<GroupChatMessage> findByGroupIdAndMessageIdGreaterThanAndCreatedAtAfterOrderByMessageIdAsc(

@@ -1,5 +1,4 @@
-
-const FORGOT_PASSWORD_API_URL = "http://localhost:8080/api/auth/forgot-password";
+const FORGOT_PASSWORD_API_URL = "/api/auth/forgot-password";
 
 const forgotForm = document.getElementById("forgotForm");
 const sendOtpBtn = document.getElementById("sendOtpBtn");
