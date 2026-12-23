@@ -1,28 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PaisaCircle — Verify OTP &amp; Reset Password</title>
-  <link rel="stylesheet" href="otp.css" />
-</head>
-<body>
-  <div class="box">
-    <div class="left">
-      <h1>PaisaCircle</h1>
-      <p>Enter the 6-digit verification code sent to your email and set a new password.</p>
-      <p id="targetEmailNote" class="email-note hidden"></p>
-    </div>
-
-    <form id="otpResetForm" class="right">
-      <h2>Verify OTP</h2><br />
-
-      <div id="otpAlert" class="alert hidden" role="alert"></div>
-
-      <label for="otp">6-Digit OTP</label><br />
+<label for="otp">6-Digit OTP</label><br />
       <input
         id="otp"
         type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
         maxlength="6"
         pattern="[0-9]{6}"
         placeholder="Enter 6-digit code"
@@ -31,25 +12,33 @@
       /><br />
 
       <div class="password-wrapper">
-  <input type="password" id="newPassword"
-         placeholder="New Password" required />
-  <button type="button" class="toggle-password"
-          data-target="newPassword">👁️</button>
-</div>
+        <input
+          type="password"
+          id="newPassword"
+          autocomplete="new-password"
+          placeholder="New Password"
+          required
+        />
+        <button
+          type="button"
+          class="toggle-password"
+          data-target="newPassword"
+          aria-label="Toggle new password visibility"
+        >👁️</button>
+      </div>
 
-<div class="password-wrapper">
-  <input type="password" id="confirmPassword"
-         placeholder="Confirm New Password" required />
-  <button type="button" class="toggle-password"
-          data-target="confirmPassword">👁️</button>
-</div>
-
-      <button type="submit" id="resetBtn" class="btn-main">Reset Password</button><br />
-
-      <p class="foot">Didn't receive code? <a href="forgot-password.html">Resend OTP</a></p>
-    </form>
-  </div>
-
-  <script src="otp.js"></script>
-</body>
-</html>
+      <div class="password-wrapper">
+        <input
+          type="password"
+          id="confirmPassword"
+          autocomplete="new-password"
+          placeholder="Confirm New Password"
+          required
+        />
+        <button
+          type="button"
+          class="toggle-password"
+          data-target="confirmPassword"
+          aria-label="Toggle confirm password visibility"
+        >👁️</button>
+      </div>

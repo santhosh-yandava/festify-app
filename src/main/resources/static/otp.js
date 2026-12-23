@@ -1,5 +1,4 @@
-
-const RESET_PASSWORD_API_URL = "http://localhost:8080/api/auth/reset-password";
+const RESET_PASSWORD_API_URL = "/api/auth/reset-password";
 
 const otpResetForm = document.getElementById("otpResetForm");
 const resetBtn = document.getElementById("resetBtn");
@@ -8,10 +7,11 @@ const targetEmailNote = document.getElementById("targetEmailNote");
 
 const params = new URLSearchParams(window.location.search);
 
-const email = params.get("email") ||
-              sessionStorage.getItem("PaisaCircle_reset_email");
+const rawEmail = params.get("email") ||
+                 sessionStorage.getItem("PaisaCircle_reset_email");
+const email = rawEmail ? rawEmail.trim().toLowerCase() : "";
 
-if (email) {
+if (email && targetEmailNote) {
     targetEmailNote.textContent = `Sent to: ${email}`;
     targetEmailNote.classList.remove("hidden");
 }
@@ -27,7 +27,6 @@ function clearAlert() {
 }
 
 otpResetForm.addEventListener("submit", async function(event) {
-
     event.preventDefault();
     clearAlert();
 
@@ -47,6 +46,8 @@ otpResetForm.addEventListener("submit", async function(event) {
 
     resetBtn.disabled = true;
     resetBtn.textContent = "Resetting...";
+
+    let shouldRedirect = false;
 
     try {
         const response = await fetch(RESET_PASSWORD_API_URL, {
@@ -70,6 +71,7 @@ otpResetForm.addEventListener("submit", async function(event) {
         }
 
         sessionStorage.removeItem("PaisaCircle_reset_email");
+        shouldRedirect = true;
 
         showAlert("success", data.message || "Password reset successful!");
 
@@ -81,18 +83,20 @@ otpResetForm.addEventListener("submit", async function(event) {
         showAlert("error", error.message);
 
     } finally {
-        resetBtn.disabled = false;
-        resetBtn.textContent = "Reset Password";
+        if (!shouldRedirect) {
+            resetBtn.disabled = false;
+            resetBtn.textContent = "Reset Password";
+        }
     }
 });
+
 const toggleButtons = document.querySelectorAll(".toggle-password");
 
 toggleButtons.forEach(function(button) {
-
     button.addEventListener("click", function() {
-
         const targetId = button.getAttribute("data-target");
         const passwordInput = document.getElementById(targetId);
+        if (!passwordInput) return;
 
         if (passwordInput.type === "password") {
             passwordInput.type = "text";
@@ -101,7 +105,5 @@ toggleButtons.forEach(function(button) {
             passwordInput.type = "password";
             button.textContent = "👁️";
         }
-
     });
-
 });
