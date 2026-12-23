@@ -156,23 +156,28 @@ public class GroupServiceImpl implements GroupService {
         Group group = membership.getGroup();
         GroupResponse response = mapToResponse(group, membership.isActive() ? membership.getRole() : null);
 
-        groupChatMessageRepository.findTopByGroupIdOrderByMessageIdDesc(group.getGroupId())
-                .ifPresentOrElse(latest -> {
-                    response.setLastMessageId(latest.getMessageId());
-                    response.setLastMessageAt(latest.getCreatedAt());
+        java.util.Optional<GroupChatMessage> latestOpt =
+                groupChatMessageRepository.findTopByGroupIdOrderByMessageIdDesc(group.getGroupId());
 
-                    Long lastReadId = membership.getLastReadMessageId() != null
-                            ? membership.getLastReadMessageId()
-                            : 0L;
+        if (latestOpt.isPresent()) {
+            GroupChatMessage latest = latestOpt.get();
+            response.setLastMessageId(latest.getMessageId());
+            response.setLastMessageAt(latest.getCreatedAt());
 
-                    boolean isOtherSender = latest.getSenderId() == null || !latest.getSenderId().equals(userId);
-                    boolean unread = membership.isActive()
-                            && isOtherSender
-                            && latest.getMessageId() != null
-                            && latest.getMessageId() > lastReadId;
+            Long lastReadId = membership.getLastReadMessageId() != null
+                    ? membership.getLastReadMessageId()
+                    : 0L;
 
-                    response.setHasUnreadMessages(unread);
-                }, () -> response.setHasUnreadMessages(false));
+            boolean isOtherSender = latest.getSenderId() == null || !latest.getSenderId().equals(userId);
+            boolean unread = membership.isActive()
+                    && isOtherSender
+                    && latest.getMessageId() != null
+                    && latest.getMessageId() > lastReadId;
+
+            response.setHasUnreadMessages(unread);
+        } else {
+            response.setHasUnreadMessages(false);
+        }
 
         return response;
     }
